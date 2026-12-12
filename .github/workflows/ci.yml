@@ -4,7 +4,7 @@ on:
   push:
     branches-ignore: [main]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -49,3 +49,7 @@ jobs:
 
       - name: Build
         run: bun run build
+        env:
+          # The root .env is gitignored, so CI has none. The web build needs this URL
+          # (it's inlined into the frontend). Not a secret — just the local backend address.
+          NEXT_PUBLIC_BACKEND_URL: http://localhost:4000
