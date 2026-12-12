@@ -1,1 +1,1 @@
-console.log("Hello via Bun!");
+export { db } from './src/prisma/db';

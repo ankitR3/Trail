@@ -1,8 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { db } from '../db';
+
+type TokenPayload = { id: number };
 
 // Checks if the user is logged in before allowing access to protected routes
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.token;
 
   if (!token) {
@@ -10,22 +13,39 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     return;
   }
 
+  let payload: TokenPayload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET!) as any;
-
-    // Attach user data to the request so route handlers can use it
-    req.user = {
-      userId: payload.userId,
-      login: payload.login,
-      name: payload.name,
-      avatar: payload.avatar,
-      accessToken: payload.accessToken,
-      refreshToken: payload.refreshToken,
-      tokenExpiresAt: payload.tokenExpiresAt,
-    };
-
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET!) as TokenPayload;
   } catch {
     res.status(401).json({ error: 'Invalid token' });
+    return;
   }
+
+  // Old cookies (from before users were saved in the DB) have no id — make them log in again
+  if (typeof payload.id !== 'number') {
+    res.status(401).json({ error: 'Invalid token' });
+    return;
+  }
+
+  // Load the user from the database — this is where the GitHub tokens live
+  const user = await db.orm.public.User.where({ id: payload.id }).first();
+
+  if (!user) {
+    res.status(401).json({ error: 'User not found' });
+    return;
+  }
+
+  // Attach user data to the request so route handlers can use it
+  req.user = {
+    id: user.id,
+    githubId: user.githubId,
+    login: user.login,
+    name: user.name,
+    avatar: user.avatar,
+    accessToken: user.accessToken,
+    refreshToken: user.refreshToken,
+    tokenExpiresAt: user.tokenExpiresAt,
+  };
+
+  next();
 }

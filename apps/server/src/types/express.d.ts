@@ -2,13 +2,14 @@
 declare namespace Express {
   interface Request {
     user?: {
-      userId: number;
+      id: number;
+      githubId: number;
       login: string;
-      name: string;
-      avatar: string;
+      name: string | null;
+      avatar: string | null;
       accessToken: string;
-      refreshToken: string;
-      tokenExpiresAt: number;
+      refreshToken: string | null;
+      tokenExpiresAt: Date;
     };
   }
 }
