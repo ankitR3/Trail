@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { GithubTokenResponse, GithubUser } from '../../../types/github';
 import { db } from '../../../db';
+import { tokenColumns } from '../../../services/github_tokens';
 
 // Phase 2: GitHub sends user back with a code — exchange it for tokens
 const githubCallback = async (req: Request, res: Response) => {
@@ -55,9 +56,7 @@ const githubCallback = async (req: Request, res: Response) => {
     login: githubUser.login,
     name: githubUser.name,
     avatar: githubUser.avatar_url,
-    accessToken,
-    refreshToken: refreshToken ?? null,
-    tokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
+    ...tokenColumns(accessToken, refreshToken, expiresIn),
   };
 
   const user = await db.orm.public.User.upsert({

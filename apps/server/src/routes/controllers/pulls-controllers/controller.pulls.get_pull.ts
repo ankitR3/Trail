@@ -1,56 +1,48 @@
 import { Request, Response } from 'express';
-import type { GithubPull } from '../../../types/github';
+import { fetchPull, fetchPullDiff } from '../../../services/github';
+import { sendError } from '../send_error';
+import { readPullParams } from '../steps-controllers/read_pull_params';
 
 // Get a single pull request with its diff
 const getPull = async (req: Request, res: Response) => {
   const { accessToken } = req.user!;
-  const { owner, repo, number } = req.params;
+  const key = readPullParams(req);
+  if (!key) {
+    res.status(400).json({ error: 'Invalid pull request number' });
+    return;
+  }
+  const { owner, repo, number } = key;
 
-  // Fetch PR metadata
-  const metaResponse = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/pulls/${number}`,
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
+  try {
+    // Fetch PR metadata
+    const pr = await fetchPull(accessToken, owner, repo, number);
+
+    // Fetch the raw diff
+    const diff = await fetchPullDiff(accessToken, owner, repo, number);
+
+    res.json({
+      id: pr.id,
+      number: pr.number,
+      title: pr.title,
+      description: pr.body,
+      state: pr.state,
+      author: {
+        login: pr.user.login,
+        avatar: pr.user.avatar_url,
       },
-    }
-  );
-
-  const pr = (await metaResponse.json()) as GithubPull;
-
-  // Fetch the raw diff
-  const diffResponse = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/pulls/${number}`,
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/vnd.github.diff',
-      },
-    }
-  );
-
-  const diff = await diffResponse.text();
-
-  res.json({
-    id: pr.id,
-    number: pr.number,
-    title: pr.title,
-    description: pr.body,
-    state: pr.state,
-    author: {
-      login: pr.user.login,
-      avatar: pr.user.avatar_url,
-    },
-    baseBranch: pr.base.ref,
-    headBranch: pr.head.ref,
-    createdAt: pr.created_at,
-    updatedAt: pr.updated_at,
-    additions: pr.additions,
-    deletions: pr.deletions,
-    changedFiles: pr.changed_files,
-    mergeable: pr.mergeable,
-    diff,
-  });
+      baseBranch: pr.base.ref,
+      headBranch: pr.head.ref,
+      createdAt: pr.created_at,
+      updatedAt: pr.updated_at,
+      additions: pr.additions,
+      deletions: pr.deletions,
+      changedFiles: pr.changed_files,
+      mergeable: pr.mergeable,
+      diff,
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
 };
 
 export default getPull;
