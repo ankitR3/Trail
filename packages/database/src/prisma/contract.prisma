@@ -1,0 +1,14 @@
+// use prisma-8
+
+model User {
+  id              Int       @id @default(autoincrement())
+  githubId        Int       @unique
+  login           String    @unique
+  name            String?
+  avatar          String?
+  accessToken     String
+  refreshToken    String?
+  tokenExpiresAt  DateTime
+  createdAt       DateTime  @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+}
