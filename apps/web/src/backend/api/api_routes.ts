@@ -12,5 +12,8 @@ export const api_routes = {
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls`,
     pull: (owner: string, repo: string, number: number) =>
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}`,
+    // GET = saved review steps, POST = (re)generate them with the AI
+    steps: (owner: string, repo: string, number: number) =>
+      `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}/steps`,
   },
 };

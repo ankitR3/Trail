@@ -15,6 +15,7 @@
     "apps/server": {
       "name": "server",
       "dependencies": {
+        "@repo/diff": "*",
         "cookie-parser": "^1.4.7",
         "cors": "^2.8.6",
         "database": "*",
@@ -40,6 +41,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@next/env": "16.4.6",
+        "@repo/diff": "*",
         "next": "16.4.6",
         "react": "19.3.0",
         "react-dom": "19.3.0",
@@ -75,6 +77,14 @@
       },
       "peerDependencies": {
         "typescript": "^5",
+      },
+    },
+    "packages/diff": {
+      "name": "@repo/diff",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@repo/typescript-config": "*",
+        "typescript": "7.0.2",
       },
     },
     "packages/eslint-config": {
@@ -450,6 +460,8 @@
     "@redis/search": ["@redis/search@6.4.0", "", { "peerDependencies": { "@redis/client": "^6.4.0" } }, "sha512-B4L2OD5BMwbOYewQ9KGJfukLUkRQz1gc91TEOxz76KLeJsLbHB0XXa7sKMNoB3JURPWvhuY0PE04fHQVYZPZKg=="],
 
     "@redis/time-series": ["@redis/time-series@6.4.0", "", { "peerDependencies": { "@redis/client": "^6.4.0" } }, "sha512-5QpeIlX/r0h0//JfJ8h4/Il9i0SGHhnOkdcocOhFDp0pb8VgVCEkxeCkUx8IR3g3rlq+uiPIf4NCueveHS9Vbw=="],
+
+    "@repo/diff": ["@repo/diff@workspace:packages/diff"],
 
     "@repo/eslint-config": ["@repo/eslint-config@workspace:packages/eslint-config"],
 

@@ -14,6 +14,8 @@ loadEnvConfig(
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Workspace packages shipped as TypeScript source (no build step) — Next compiles them
+  transpilePackages: ['@repo/diff'],
   images: {
     // GitHub profile pictures shown with next/image.
     // Object form (not new URL(...)) so any query string like ?v=4 is allowed —

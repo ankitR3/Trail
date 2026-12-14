@@ -12,3 +12,44 @@ model User {
   createdAt       DateTime  @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
 }
+
+// Where a PR's review steps are in their life: being made by the AI, done, or failed
+enum review_status {
+  @@type("pg/text@1")
+  generating = "generating"
+  ready      = "ready"
+  failed     = "failed"
+}
+
+// One GitHub pull request that Trail has split into review steps.
+// headSha is the commit the steps were made from: a new push changes it, so old steps are known to be stale.
+model PullRequest {
+  id         Int            @id @default(autoincrement())
+  owner      String
+  repo       String
+  number     Int
+  headSha    String
+  status     review_status
+  error      String?
+  aiModel    String?
+  steps      Step[]
+  createdAt  DateTime       @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+
+  @@unique([owner, repo, number])
+}
+
+// One review step: a small, ordered piece of the PR.
+// hunks lists which parts of the diff belong to it, as [{ path, hunk }] where hunk is the hunk's index in that file.
+model Step {
+  id             Int          @id @default(autoincrement())
+  pullRequestId  Int
+  pullRequest    PullRequest  @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  order          Int
+  title          String
+  summary        String
+  hunks          Json(storage: jsonb)
+
+  @@unique([pullRequestId, order])
+  @@index([pullRequestId])
+}
