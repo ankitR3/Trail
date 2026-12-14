@@ -1,0 +1,296 @@
+[
+  {
+    "id": "table.PullRequest",
+    "label": "Create table \"PullRequest\"",
+    "summary": "Creates table \"PullRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PullRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PullRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PullRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PullRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PullRequest\"",
+        "sql": "CREATE TABLE \"public\".\"PullRequest\" (\n  \"aiModel\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"headSha\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"number\" int4 NOT NULL,\n  \"owner\" text NOT NULL,\n  \"repo\" text NOT NULL,\n  \"status\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"PullRequest_status_check_acaa4eab\" CHECK (\"status\" IN ('generating', 'ready', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PullRequest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PullRequest\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PullRequest\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Step",
+    "label": "Create table \"Step\"",
+    "summary": "Creates table \"Step\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Step"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Step\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Step\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Step\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Step\"",
+        "sql": "CREATE TABLE \"public\".\"Step\" (\n  \"hunks\" jsonb NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"order\" int4 NOT NULL,\n  \"pullRequestId\" int4 NOT NULL,\n  \"summary\" text NOT NULL,\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Step\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Step\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Step\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.PullRequest.PullRequest_owner_repo_number_key",
+    "label": "Add unique constraint on \"PullRequest\" (owner, repo, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PullRequest_owner_repo_number_key",
+        "table": "PullRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PullRequest_owner_repo_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PullRequest_owner_repo_number_key",
+          "public",
+          "\"public\".\"PullRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PullRequest_owner_repo_number_key\" on \"PullRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PullRequest_owner_repo_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"PullRequest\" ADD CONSTRAINT \"PullRequest_owner_repo_number_key\" UNIQUE (\"owner\", \"repo\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PullRequest_owner_repo_number_key\" exists on (owner, repo, number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PullRequest_owner_repo_number_key",
+          "public",
+          "\"public\".\"PullRequest\"",
+          "u",
+          "[\"owner\",\"repo\",\"number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Step.Step_pullRequestId_order_key",
+    "label": "Add unique constraint on \"Step\" (pullRequestId, order)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Step_pullRequestId_order_key",
+        "table": "Step"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Step_pullRequestId_order_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Step_pullRequestId_order_key",
+          "public",
+          "\"public\".\"Step\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Step_pullRequestId_order_key\" on \"Step\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Step_pullRequestId_order_key\"",
+        "sql": "ALTER TABLE \"public\".\"Step\" ADD CONSTRAINT \"Step_pullRequestId_order_key\" UNIQUE (\"pullRequestId\", \"order\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Step_pullRequestId_order_key\" exists on (pullRequestId, order)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Step_pullRequestId_order_key",
+          "public",
+          "\"public\".\"Step\"",
+          "u",
+          "[\"pullRequestId\",\"order\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Step.Step_pullRequestId_idx_e5e971dd",
+    "label": "Create index \"Step_pullRequestId_idx_e5e971dd\" on \"Step\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Step_pullRequestId_idx_e5e971dd",
+        "table": "Step"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Step_pullRequestId_idx_e5e971dd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Step_pullRequestId_idx_e5e971dd\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Step_pullRequestId_idx_e5e971dd\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Step_pullRequestId_idx_e5e971dd\"",
+        "sql": "CREATE INDEX \"Step_pullRequestId_idx_e5e971dd\" ON \"public\".\"Step\" (\"pullRequestId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Step_pullRequestId_idx_e5e971dd\" exists on \"Step\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Step_pullRequestId_idx_e5e971dd\"",
+          "i",
+          "I",
+          "\"public\".\"Step\"",
+          "btree",
+          "[\"pullRequestId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Step.Step_pullRequestId_fkey",
+    "label": "Add foreign key \"Step_pullRequestId_fkey\" on \"Step\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Step_pullRequestId_fkey",
+        "table": "Step"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Step_pullRequestId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Step_pullRequestId_fkey",
+          "public",
+          "\"public\".\"Step\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Step_pullRequestId_fkey\" on \"Step\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Step_pullRequestId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Step\"\nADD CONSTRAINT \"Step_pullRequestId_fkey\"\nFOREIGN KEY (\"pullRequestId\")\nREFERENCES \"public\".\"PullRequest\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Step_pullRequestId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Step_pullRequestId_fkey",
+          "public",
+          "\"public\".\"Step\"",
+          "f",
+          "[\"pullRequestId\"]",
+          "\"public\".\"PullRequest\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

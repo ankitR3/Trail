@@ -33,7 +33,7 @@ export type GithubPull = {
   state: string;
   user: { login: string; avatar_url: string };
   base: { ref: string };
-  head: { ref: string };
+  head: { ref: string; sha: string };
   created_at: string;
   updated_at: string;
   additions: number;

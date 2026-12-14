@@ -1,5 +1,6 @@
 import Avatar from '@/src/components/dashboard/Avatar';
-import { diffFiles } from '@/src/lib/diff_files';
+import ChangedFiles from '@/src/components/diff/ChangedFiles';
+import ReviewSteps from '@/src/components/steps/ReviewSteps';
 import { timeAgo } from '@/src/lib/time_ago';
 import type { PullDetail } from '@/src/types/api';
 
@@ -48,8 +49,8 @@ export default function PullPreview({ repoFullName, pull, loading, error }: Pull
     );
   }
 
-  const files = diffFiles(pull.diff);
   const githubUrl = `https://github.com/${repoFullName}/pull/${pull.number}`;
+  const [owner, repo] = repoFullName?.split('/') ?? [];
 
   return (
     <div className='flex flex-col gap-6 p-6'>
@@ -78,39 +79,15 @@ export default function PullPreview({ repoFullName, pull, loading, error }: Pull
         </p>
       </div>
 
-      {/* Review steps — filled in once AI step grouping exists */}
-      <section className='rounded-xl border border-white/[0.08] bg-zinc-900/40'>
-        <div className='flex items-center justify-between border-b border-white/[0.06] px-4 py-3'>
-          <h2 className='text-sm font-medium text-zinc-200'>Review steps</h2>
-          <span className='rounded-md bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300'>Coming soon</span>
-        </div>
-        <p className='px-4 py-4 text-sm text-zinc-500'>
-          Trail will split this pull request into small, ordered steps you can review one at a time.
-          Until then, here are the files it changes.
-        </p>
-      </section>
+      {/* Review steps — the AI splits the PR into small ordered steps.
+          key resets its state when you switch to another PR. */}
+      {owner && repo && (
+        <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />
+      )}
 
-      {/* Changed files */}
-      <section className='rounded-xl border border-white/[0.08] bg-zinc-900/40'>
-        <h2 className='border-b border-white/[0.06] px-4 py-3 text-sm font-medium text-zinc-200'>
-          Files changed
-        </h2>
-        {files.length === 0 ? (
-          <p className='px-4 py-4 text-sm text-zinc-500'>This pull request has no file changes.</p>
-        ) : (
-          <ul className='divide-y divide-white/[0.04]'>
-            {files.map((file) => (
-              <li key={file.path} className='flex items-center justify-between gap-4 px-4 py-2'>
-                <span className='truncate font-mono text-xs text-zinc-300'>{file.path}</span>
-                <span className='shrink-0 font-mono text-xs tabular-nums'>
-                  <span className='text-emerald-400'>+{file.additions}</span>{' '}
-                  <span className='text-rose-400'>−{file.deletions}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Changed files — click a file to see its code changes.
+          key resets which files are open when you switch to another PR. */}
+      <ChangedFiles key={pull.number} diff={pull.diff} />
 
       <div>
         <a

@@ -1,3 +1,5 @@
+import type { HunkRef } from '@repo/diff';
+
 // Shapes of the JSON the Trail server returns
 
 export type User = {
@@ -51,4 +53,29 @@ export type PullDetail = {
   changedFiles: number;
   mergeable: boolean | null;
   diff: string;
+};
+
+// One AI review step: a small, ordered piece of the PR and the diff hunks that belong to it
+export type ReviewStep = {
+  order: number;
+  title: string;
+  summary: string;
+  hunks: HunkRef[];
+};
+
+// 'none' = Trail hasn't made steps for this PR yet
+export type ReviewStatus = 'none' | 'generating' | 'ready' | 'failed';
+
+export type Review = {
+  status: ReviewStatus;
+  error: string | null;
+  aiModel: string | null;
+  headSha: string | null;
+  generatedAt: string | null;
+  // While generating: what the AI is doing right now, and when it started
+  progress: string | null;
+  startedAt: string | null;
+  // true when the PR got new commits after these steps were made
+  stale: boolean;
+  steps: ReviewStep[];
 };
