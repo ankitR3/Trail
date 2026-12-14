@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3734f9809a25c0370d69bf54258d2a328b6473762187a6dce6539899050593a5'>;
+  StorageHashBase<'ff86a421174486e83c15219c8c1efb85ccd27437304b2422c2168c6711517437'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ca1db206ab948980eb4c846b0b2f2d095ac266f988fc0a5039aa7a1b40945695'>;
+  ExecutionHashBase<'869133ed0e27cb193304f78ab07185136a0a832b8afbb5aa3fc38bc25c61a835'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -270,7 +270,18 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
   : Encoded;
 type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 
-type FieldTypeOverrides = {};
+type FieldTypeOverrides = {
+  readonly public: {
+    readonly models: {
+      readonly PullRequest: {
+        readonly status: {
+          readonly output: 'generating' | 'ready' | 'failed';
+          readonly input: 'generating' | 'ready' | 'failed';
+        };
+      };
+    };
+  };
+};
 export type FieldOutputTypes = FieldTypesFromDomain<
   ContractBase['domain']['namespaces'],
   CodecTypes,
@@ -287,7 +298,16 @@ export type FieldInputTypes = FieldTypesFromDomain<
   'input',
   ContractBase['storage']['namespaces']
 >;
-type ColumnTypeOverrides = {};
+type ColumnTypeOverrides = {
+  readonly public: {
+    readonly PullRequest: {
+      readonly status: {
+        readonly output: 'generating' | 'ready' | 'failed';
+        readonly input: 'generating' | 'ready' | 'failed';
+      };
+    };
+  };
+};
 export type StorageColumnTypes = ColumnTypesFromStorage<
   ContractBase['storage'],
   CodecTypes,
@@ -304,6 +324,30 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_PullRequest = {
+    aiModel: FieldOutputTypes['public']['PullRequest']['aiModel'];
+    createdAt: FieldOutputTypes['public']['PullRequest']['createdAt'];
+    error: FieldOutputTypes['public']['PullRequest']['error'];
+    headSha: FieldOutputTypes['public']['PullRequest']['headSha'];
+    id: FieldOutputTypes['public']['PullRequest']['id'];
+    number: FieldOutputTypes['public']['PullRequest']['number'];
+    owner: FieldOutputTypes['public']['PullRequest']['owner'];
+    repo: FieldOutputTypes['public']['PullRequest']['repo'];
+    status: FieldOutputTypes['public']['PullRequest']['status'];
+    updatedAt: FieldOutputTypes['public']['PullRequest']['updatedAt'];
+    steps: public_Step[];
+    readonly [RelationKeys]?: 'steps';
+  };
+  export type public_Step = {
+    hunks: FieldOutputTypes['public']['Step']['hunks'];
+    id: FieldOutputTypes['public']['Step']['id'];
+    order: FieldOutputTypes['public']['Step']['order'];
+    pullRequestId: FieldOutputTypes['public']['Step']['pullRequestId'];
+    summary: FieldOutputTypes['public']['Step']['summary'];
+    title: FieldOutputTypes['public']['Step']['title'];
+    pullRequest: public_PullRequest;
+    readonly [RelationKeys]?: 'pullRequest';
+  };
   export type public_User = {
     accessToken: FieldOutputTypes['public']['User']['accessToken'];
     avatar: FieldOutputTypes['public']['User']['avatar'];
@@ -321,6 +365,8 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    PullRequest: Models.public_PullRequest;
+    Step: Models.public_Step;
     User: Models.public_User;
   };
 };
@@ -343,6 +389,149 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly PullRequest: {
+              columns: {
+                readonly aiModel: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly headSha: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly owner: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly repo: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['owner', 'repo', 'number'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly Step: {
+              columns: {
+                readonly hunks: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly order: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly pullRequestId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly summary: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['pullRequestId', 'order'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'Step_pullRequestId_idx_e5e971dd';
+                  readonly prefix: 'Step_pullRequestId_idx';
+                  readonly columns: readonly ['pullRequestId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Step';
+                    readonly columns: readonly ['pullRequestId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PullRequest';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly accessToken: {
@@ -423,6 +612,12 @@ type ContractBase = Omit<
               foreignKeys: readonly [];
             };
           };
+          readonly valueSet: {
+            readonly review_status: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['generating', 'ready', 'failed'];
+            };
+          };
         };
       };
     };
@@ -433,12 +628,149 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly PullRequest: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PullRequest';
+    };
+    readonly Step: { readonly namespace: 'public' & NamespaceId; readonly model: 'Step' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly PullRequest: {
+            readonly fields: {
+              readonly aiModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly headSha: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly number: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly owner: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly repo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly steps: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Step' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['pullRequestId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PullRequest';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly aiModel: { readonly column: 'aiModel' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly error: { readonly column: 'error' };
+                readonly headSha: { readonly column: 'headSha' };
+                readonly id: { readonly column: 'id' };
+                readonly number: { readonly column: 'number' };
+                readonly owner: { readonly column: 'owner' };
+                readonly repo: { readonly column: 'repo' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly Step: {
+            readonly fields: {
+              readonly hunks: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly order: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly pullRequestId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly summary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly pullRequest: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PullRequest';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['pullRequestId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Step';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly hunks: { readonly column: 'hunks' };
+                readonly id: { readonly column: 'id' };
+                readonly order: { readonly column: 'order' };
+                readonly pullRequestId: { readonly column: 'pullRequestId' };
+                readonly summary: { readonly column: 'summary' };
+                readonly title: { readonly column: 'title' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly accessToken: {
@@ -513,6 +845,23 @@ type ContractBase = Omit<
             };
           };
         };
+        readonly enum: {
+          readonly review_status: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'generating'; readonly value: 'generating' },
+              { readonly name: 'ready'; readonly value: 'ready' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly review_status: readonly [
+            { readonly name: 'generating'; readonly value: 'generating' },
+            { readonly name: 'ready'; readonly value: 'ready' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+          ];
+        };
       };
     };
   };
@@ -543,6 +892,35 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PullRequest';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PullRequest';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';
