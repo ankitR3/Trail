@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { db } from '../db';
+import { getAccessToken } from '../services/github_tokens';
+import { sendError } from '../routes/controllers/send_error';
 
 type TokenPayload = { id: number };
 
@@ -35,6 +37,15 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
+  // Decrypts the GitHub token, and renews it first if it's about to expire
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken(user);
+  } catch (error) {
+    sendError(res, error);
+    return;
+  }
+
   // Attach user data to the request so route handlers can use it
   req.user = {
     id: user.id,
@@ -42,9 +53,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     login: user.login,
     name: user.name,
     avatar: user.avatar,
-    accessToken: user.accessToken,
-    refreshToken: user.refreshToken,
-    tokenExpiresAt: user.tokenExpiresAt,
+    accessToken,
   };
 
   next();

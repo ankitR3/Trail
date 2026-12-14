@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { fetchPull, fetchPullDiff } from '../../../services/github';
 import { loadReview, startGeneration } from '../../../services/steps/review_store';
-import { readPullParams, sendStepsError } from './read_pull_params';
+import { sendError } from '../send_error';
+import { readPullParams } from './read_pull_params';
 
 // Start (re)generating a PR's review steps with the local AI.
 // Answers right away with status "generating"; the web app then polls GET …/steps until it's ready.
@@ -22,7 +23,7 @@ const generateSteps = async (req: Request, res: Response) => {
 
     res.status(started ? 202 : 200).json({ ...review, stale: false });
   } catch (error) {
-    sendStepsError(res, error);
+    sendError(res, error);
   }
 };
 
