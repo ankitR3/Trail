@@ -19,11 +19,6 @@ export default function Dashboard() {
 
   // 1. Who is logged in? A 401 means no valid cookie → back to the landing page
   const me = useApi<User>(api_routes.auth.me);
-  const notLoggedIn = me.error instanceof ApiError && me.error.status === 401;
-
-  useEffect(() => {
-    if (notLoggedIn) router.replace('/');
-  }, [notLoggedIn, router]);
 
   // 2. Their repos (only once we know they're logged in)
   const repos = useApi<Repo[]>(me.data ? api_routes.repos.list : null);
@@ -46,6 +41,15 @@ export default function Dashboard() {
       : null
   );
 
+  // GitHub can refuse the login later too (e.g. Trail's access was revoked), so check every request
+  const loginExpired = [me, repos, pulls, pull].some(
+    ({ error }) => error instanceof ApiError && error.status === 401
+  );
+
+  useEffect(() => {
+    if (loginExpired) router.replace('/');
+  }, [loginExpired, router]);
+
   function selectRepo(fullName: string) {
     router.replace(`/dashboard?repo=${encodeURIComponent(fullName)}`);
   }
@@ -55,8 +59,8 @@ export default function Dashboard() {
     router.replace(`/dashboard?repo=${encodeURIComponent(selectedRepo.fullName)}&pr=${number}`);
   }
 
-  if (me.loading || notLoggedIn || !me.data) {
-    return <DashboardLoading message={me.error && !notLoggedIn ? me.error.message : undefined} />;
+  if (me.loading || loginExpired || !me.data) {
+    return <DashboardLoading message={me.error && !loginExpired ? me.error.message : undefined} />;
   }
 
   return (

@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { fetchPull } from '../../../services/github';
 import { loadReview } from '../../../services/steps/review_store';
-import { readPullParams, sendStepsError } from './read_pull_params';
+import { sendError } from '../send_error';
+import { readPullParams } from './read_pull_params';
 
 // Get the saved review steps for a PR, and whether they're stale (the PR got new commits since)
 const getSteps = async (req: Request, res: Response) => {
@@ -21,7 +22,7 @@ const getSteps = async (req: Request, res: Response) => {
       stale: review.headSha !== null && review.headSha !== pull.head.sha,
     });
   } catch (error) {
-    sendStepsError(res, error);
+    sendError(res, error);
   }
 };
 
