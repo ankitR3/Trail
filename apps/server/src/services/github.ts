@@ -1,5 +1,7 @@
 import type { GithubPull } from '../types/github';
 
+export const LOGIN_EXPIRED_MESSAGE = 'Your GitHub login has expired. Please log in again.';
+
 // A GitHub call that failed — carries GitHub's status (404 = no such PR or no access, 401 = token expired)
 export class GithubError extends Error {
   constructor(
@@ -10,7 +12,7 @@ export class GithubError extends Error {
   }
 }
 
-async function githubFetch(url: string, accessToken: string, accept?: string): Promise<Response> {
+export async function githubFetch(url: string, accessToken: string, accept?: string): Promise<Response> {
   const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -21,8 +23,10 @@ async function githubFetch(url: string, accessToken: string, accept?: string): P
   if (!response.ok) {
     const message =
       response.status === 404
-        ? 'Pull request not found, or you don’t have access to it'
-        : `GitHub request failed (${response.status})`;
+        ? 'Not found on GitHub, or you don’t have access to it'
+        : response.status === 401
+          ? LOGIN_EXPIRED_MESSAGE
+          : `GitHub request failed (${response.status})`;
     throw new GithubError(response.status, message);
   }
 
