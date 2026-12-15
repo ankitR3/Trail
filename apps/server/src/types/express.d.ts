@@ -8,8 +8,6 @@ declare namespace Express {
       name: string | null;
       avatar: string | null;
       accessToken: string;
-      refreshToken: string | null;
-      tokenExpiresAt: Date;
     };
   }
 }
