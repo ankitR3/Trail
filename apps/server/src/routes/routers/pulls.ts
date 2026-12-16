@@ -5,6 +5,8 @@ import listPulls from '../controllers/pulls-controllers/controller.pulls.list_pu
 import getPull from '../controllers/pulls-controllers/controller.pulls.get_pull';
 import getSteps from '../controllers/steps-controllers/controller.steps.get_steps';
 import generateSteps from '../controllers/steps-controllers/controller.steps.generate_steps';
+import listComments from '../controllers/comments-controllers/controller.comments.list_comments';
+import addComment from '../controllers/comments-controllers/controller.comments.add_comment';
 
 const router: RouterType = Router();
 
@@ -18,5 +20,9 @@ router.get('/repos/:owner/:repo/pulls/:number', getPull);
 // AI review steps
 router.get('/repos/:owner/:repo/pulls/:number/steps', getSteps);
 router.post('/repos/:owner/:repo/pulls/:number/steps', generateSteps);
+
+// Line comments — read from and posted to GitHub
+router.get('/repos/:owner/:repo/pulls/:number/comments', listComments);
+router.post('/repos/:owner/:repo/pulls/:number/comments', addComment);
 
 export default router;
