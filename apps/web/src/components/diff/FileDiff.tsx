@@ -1,4 +1,11 @@
+'use client';
+
+import { Fragment, useState, type ReactNode } from 'react';
 import type { DiffFile, DiffLine } from '@repo/diff';
+import CommentForm from '@/src/components/comments/CommentForm';
+import CommentThreadView from '@/src/components/comments/CommentThreadView';
+import { usePullCommentsContext } from '@/src/components/comments/PullComments';
+import { commentTarget } from '@/src/lib/comment_threads';
 
 type FileDiffProps = {
   file: DiffFile;
@@ -58,7 +65,7 @@ function DiffBody({ file }: { file: DiffFile }) {
       <table className='w-full border-collapse font-mono text-xs leading-5'>
         <tbody>
           {file.hunks.map((hunk, hunkIndex) => (
-            <HunkRows key={hunkIndex} header={hunk.header} lines={hunk.lines} />
+            <HunkRows key={hunkIndex} path={file.path} header={hunk.header} lines={hunk.lines} />
           ))}
         </tbody>
       </table>
@@ -66,7 +73,22 @@ function DiffBody({ file }: { file: DiffFile }) {
   );
 }
 
-function HunkRows({ header, lines }: { header: string; lines: DiffLine[] }) {
+// A full-width row under a code line, for its comment threads or the new-comment box
+function CommentRow({ children }: { children: ReactNode }) {
+  return (
+    <tr>
+      <td colSpan={4} className='border-y border-white/[0.04] bg-zinc-950 px-4 py-2 font-sans whitespace-normal'>
+        <div className='flex max-w-2xl flex-col gap-2'>{children}</div>
+      </td>
+    </tr>
+  );
+}
+
+function HunkRows({ path, header, lines }: { path: string; header: string; lines: DiffLine[] }) {
+  const comments = usePullCommentsContext();
+  // The line whose new-comment box is open (its index in this hunk)
+  const [draftLine, setDraftLine] = useState<number | null>(null);
+
   return (
     <>
       <tr className='bg-sky-500/[0.06]'>
@@ -74,18 +96,63 @@ function HunkRows({ header, lines }: { header: string; lines: DiffLine[] }) {
           {header}
         </td>
       </tr>
-      {lines.map((line, index) => (
-        <tr key={index} className={lineStyles[line.kind]}>
-          <td className='w-12 min-w-12 pr-2 text-right text-zinc-600 tabular-nums select-none'>
-            {line.oldNumber ?? ''}
-          </td>
-          <td className='w-12 min-w-12 pr-2 text-right text-zinc-600 tabular-nums select-none'>
-            {line.newNumber ?? ''}
-          </td>
-          <td className={`w-5 min-w-5 text-center select-none ${markStyles[line.kind]}`}>{marks[line.kind]}</td>
-          <td className='pr-4 whitespace-pre text-zinc-300'>{line.text}</td>
-        </tr>
-      ))}
+      {lines.map((line, index) => {
+        const target = comments ? commentTarget(line) : null;
+        const threads = comments ? comments.threadsAt(path, line) : [];
+
+        return (
+          <Fragment key={index}>
+            <tr className={`group ${lineStyles[line.kind]}`}>
+              <td className='w-12 min-w-12 pr-2 text-right text-zinc-600 tabular-nums select-none'>
+                {line.oldNumber ?? ''}
+              </td>
+              <td className='w-12 min-w-12 pr-2 text-right text-zinc-600 tabular-nums select-none'>
+                {line.newNumber ?? ''}
+              </td>
+              <td className={`relative w-5 min-w-5 text-center select-none ${markStyles[line.kind]}`}>
+                {marks[line.kind]}
+                {target && comments && (
+                  <button
+                    onClick={() => setDraftLine(index)}
+                    aria-label={`Comment on line ${target.line}`}
+                    title='Comment on this line'
+                    className='absolute inset-0 flex items-center justify-center rounded-sm bg-sky-500 font-sans text-sm font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100'
+                  >
+                    +
+                  </button>
+                )}
+              </td>
+              <td className='pr-4 whitespace-pre text-zinc-300'>{line.text}</td>
+            </tr>
+
+            {comments && threads.length > 0 && (
+              <CommentRow>
+                {threads.map((thread) => (
+                  <CommentThreadView
+                    key={thread.root.id}
+                    thread={thread}
+                    onReply={(body) => comments.add({ inReplyTo: thread.root.id, body })}
+                  />
+                ))}
+              </CommentRow>
+            )}
+
+            {comments && target && draftLine === index && (
+              <CommentRow>
+                <CommentForm
+                  submitLabel='Comment'
+                  placeholder={`Comment on line ${target.line}`}
+                  onSubmit={async (body) => {
+                    await comments.add({ path, line: target.line, side: target.side, body });
+                    setDraftLine(null);
+                  }}
+                  onCancel={() => setDraftLine(null)}
+                />
+              </CommentRow>
+            )}
+          </Fragment>
+        );
+      })}
     </>
   );
 }
