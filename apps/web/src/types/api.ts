@@ -79,3 +79,27 @@ export type Review = {
   stale: boolean;
   steps: ReviewStep[];
 };
+
+// RIGHT = the new code (added or unchanged lines), LEFT = the old code (removed lines)
+export type CommentSide = 'LEFT' | 'RIGHT';
+
+// One line comment on a PR, as stored on GitHub
+export type LineComment = {
+  id: number;
+  // Set on replies: the first comment of the thread
+  inReplyTo: number | null;
+  path: string;
+  // null when the commented line is no longer in the PR's current diff
+  line: number | null;
+  side: CommentSide | null;
+  body: string;
+  author: { login: string; avatar: string | null };
+  createdAt: string;
+  // The comment on github.com
+  url: string;
+};
+
+// What the web app sends to post a comment: a new thread on a line, or a reply to a thread
+export type NewComment =
+  | { path: string; line: number; side: CommentSide; body: string }
+  | { inReplyTo: number; body: string };

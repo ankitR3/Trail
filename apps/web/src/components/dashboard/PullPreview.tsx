@@ -1,4 +1,5 @@
 import Avatar from '@/src/components/dashboard/Avatar';
+import PullComments from '@/src/components/comments/PullComments';
 import ChangedFiles from '@/src/components/diff/ChangedFiles';
 import ReviewSteps from '@/src/components/steps/ReviewSteps';
 import { timeAgo } from '@/src/lib/time_ago';
@@ -79,15 +80,20 @@ export default function PullPreview({ repoFullName, pull, loading, error }: Pull
         </p>
       </div>
 
-      {/* Review steps — the AI splits the PR into small ordered steps.
-          key resets its state when you switch to another PR. */}
-      {owner && repo && (
-        <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />
-      )}
+      {owner && repo ? (
+        // Line comments from GitHub, shared by both diffs below; hover a line and click + to add one
+        <PullComments key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number}>
+          {/* Review steps — the AI splits the PR into small ordered steps.
+              key resets its state when you switch to another PR. */}
+          <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />
 
-      {/* Changed files — click a file to see its code changes.
-          key resets which files are open when you switch to another PR. */}
-      <ChangedFiles key={pull.number} diff={pull.diff} />
+          {/* Changed files — click a file to see its code changes.
+              key resets which files are open when you switch to another PR. */}
+          <ChangedFiles key={pull.number} diff={pull.diff} />
+        </PullComments>
+      ) : (
+        <ChangedFiles key={pull.number} diff={pull.diff} />
+      )}
 
       <div>
         <a

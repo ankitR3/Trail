@@ -42,3 +42,18 @@ export type GithubPull = {
   mergeable: boolean | null;
   labels: { name: string }[];
 };
+
+// One line comment on a PR (GitHub calls these "review comments")
+export type GithubReviewComment = {
+  id: number;
+  // Set on replies: the first comment of the thread
+  in_reply_to_id?: number;
+  path: string;
+  // null when the commented line is no longer in the PR's current diff ("outdated")
+  line: number | null;
+  side: 'LEFT' | 'RIGHT' | null;
+  body: string;
+  user: { login: string; avatar_url: string } | null;
+  created_at: string;
+  html_url: string;
+};

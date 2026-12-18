@@ -1,6 +1,9 @@
-import type { GithubPull } from '../types/github';
+import type { GithubPull, GithubReviewComment } from '../types/github';
 
 export const LOGIN_EXPIRED_MESSAGE = 'Your GitHub login has expired. Please log in again.';
+
+const NO_WRITE_ACCESS_MESSAGE =
+  'GitHub didn’t let Trail post this. The Trail GitHub App needs the “Pull requests: Read and write” permission, and you need write access to this repo.';
 
 // A GitHub call that failed — carries GitHub's status (404 = no such PR or no access, 401 = token expired)
 export class GithubError extends Error {
@@ -12,25 +15,47 @@ export class GithubError extends Error {
   }
 }
 
-export async function githubFetch(url: string, accessToken: string, accept?: string): Promise<Response> {
+type GithubRequest = {
+  accept?: string;
+  method?: 'GET' | 'POST';
+  // Sent as JSON
+  body?: unknown;
+};
+
+async function githubRequest(url: string, accessToken: string, request: GithubRequest = {}): Promise<Response> {
   const response = await fetch(url, {
+    method: request.method ?? 'GET',
     headers: {
       Authorization: `Bearer ${accessToken}`,
-      ...(accept ? { Accept: accept } : {}),
+      ...(request.accept ? { Accept: request.accept } : {}),
+      ...(request.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     },
+    body: request.body !== undefined ? JSON.stringify(request.body) : undefined,
   });
 
-  if (!response.ok) {
-    const message =
-      response.status === 404
-        ? 'Not found on GitHub, or you don’t have access to it'
-        : response.status === 401
-          ? LOGIN_EXPIRED_MESSAGE
-          : `GitHub request failed (${response.status})`;
-    throw new GithubError(response.status, message);
-  }
+  if (!response.ok) throw new GithubError(response.status, await errorMessage(response, request.method ?? 'GET'));
 
   return response;
+}
+
+async function errorMessage(response: Response, method: 'GET' | 'POST'): Promise<string> {
+  if (response.status === 404) return 'Not found on GitHub, or you don’t have access to it';
+  if (response.status === 401) return LOGIN_EXPIRED_MESSAGE;
+  // A refused write is almost always a missing permission (a 403 on a read is usually GitHub's rate limit)
+  if (response.status === 403 && method === 'POST') return NO_WRITE_ACCESS_MESSAGE;
+
+  // 422 = GitHub understood the request but refused it (e.g. that line isn't part of the diff) — show its reason
+  if (response.status === 422) {
+    const body = (await response.json().catch(() => null)) as { message?: string; errors?: unknown[] } | null;
+    const detail = body?.errors?.map((error) => (typeof error === 'string' ? error : JSON.stringify(error))).join(', ');
+    return `GitHub refused this: ${detail || body?.message || 'invalid request'}`;
+  }
+
+  return `GitHub request failed (${response.status})`;
+}
+
+export async function githubFetch(url: string, accessToken: string, accept?: string): Promise<Response> {
+  return githubRequest(url, accessToken, { accept });
 }
 
 export async function fetchPull(accessToken: string, owner: string, repo: string, number: number): Promise<GithubPull> {
@@ -46,4 +71,81 @@ export async function fetchPullDiff(accessToken: string, owner: string, repo: st
     'application/vnd.github.diff'
   );
   return response.text();
+}
+
+// GitHub hands out at most 100 comments per page; stop after this many pages
+const MAX_COMMENT_PAGES = 10;
+
+// Every line comment on the PR (the "Files changed" comments on GitHub, not the main conversation)
+export async function fetchReviewComments(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  number: number
+): Promise<GithubReviewComment[]> {
+  const comments: GithubReviewComment[] = [];
+
+  for (let page = 1; page <= MAX_COMMENT_PAGES; page++) {
+    const response = await githubFetch(
+      `https://api.github.com/repos/${owner}/${repo}/pulls/${number}/comments?per_page=100&page=${page}`,
+      accessToken
+    );
+    const batch = (await response.json()) as GithubReviewComment[];
+    comments.push(...batch);
+    if (batch.length < 100) break;
+  }
+
+  return comments;
+}
+
+export type NewLineComment = {
+  // The PR's latest commit — GitHub needs it to know which version of the file the line belongs to
+  commitId: string;
+  path: string;
+  line: number;
+  // RIGHT = the new code (added or unchanged lines), LEFT = the old code (removed lines)
+  side: 'LEFT' | 'RIGHT';
+  body: string;
+};
+
+// Start a new comment thread on one line of the PR's diff
+export async function postLineComment(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  number: number,
+  comment: NewLineComment
+): Promise<GithubReviewComment> {
+  const response = await githubRequest(
+    `https://api.github.com/repos/${owner}/${repo}/pulls/${number}/comments`,
+    accessToken,
+    {
+      method: 'POST',
+      body: {
+        commit_id: comment.commitId,
+        path: comment.path,
+        line: comment.line,
+        side: comment.side,
+        body: comment.body,
+      },
+    }
+  );
+  return (await response.json()) as GithubReviewComment;
+}
+
+// Answer an existing comment thread
+export async function postReply(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  number: number,
+  commentId: number,
+  body: string
+): Promise<GithubReviewComment> {
+  const response = await githubRequest(
+    `https://api.github.com/repos/${owner}/${repo}/pulls/${number}/comments/${commentId}/replies`,
+    accessToken,
+    { method: 'POST', body: { body } }
+  );
+  return (await response.json()) as GithubReviewComment;
 }
