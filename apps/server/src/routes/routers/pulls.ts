@@ -7,6 +7,7 @@ import getSteps from '../controllers/steps-controllers/controller.steps.get_step
 import generateSteps from '../controllers/steps-controllers/controller.steps.generate_steps';
 import listComments from '../controllers/comments-controllers/controller.comments.list_comments';
 import addComment from '../controllers/comments-controllers/controller.comments.add_comment';
+import addReview from '../controllers/reviews-controllers/controller.reviews.add_review';
 
 const router: RouterType = Router();
 
@@ -24,5 +25,8 @@ router.post('/repos/:owner/:repo/pulls/:number/steps', generateSteps);
 // Line comments — read from and posted to GitHub
 router.get('/repos/:owner/:repo/pulls/:number/comments', listComments);
 router.post('/repos/:owner/:repo/pulls/:number/comments', addComment);
+
+// Finish a review — the verdict and draft comments go to GitHub as one review
+router.post('/repos/:owner/:repo/pulls/:number/reviews', addReview);
 
 export default router;

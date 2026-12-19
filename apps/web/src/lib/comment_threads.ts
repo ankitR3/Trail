@@ -1,5 +1,5 @@
 import type { DiffLine } from '@repo/diff';
-import type { CommentSide, LineComment } from '@/src/types/api';
+import type { CommentSide, LineComment, ReviewDraft } from '@/src/types/api';
 
 // A first comment and the replies under it
 export type CommentThread = {
@@ -49,6 +49,19 @@ export function buildThreadIndex(comments: LineComment[]) {
   }
 
   return function threadsAt(path: string, line: DiffLine): CommentThread[] {
+    return placeKeys(path, line).flatMap((key) => byPlace.get(key) ?? []);
+  };
+}
+
+// Indexes draft comments by file + line, the same way threads are placed
+export function buildDraftIndex(drafts: ReviewDraft[]) {
+  const byPlace = new Map<string, ReviewDraft[]>();
+  for (const draft of drafts) {
+    const key = placeKey(draft.path, draft.side, draft.line);
+    byPlace.set(key, [...(byPlace.get(key) ?? []), draft]);
+  }
+
+  return function draftsAt(path: string, line: DiffLine): ReviewDraft[] {
     return placeKeys(path, line).flatMap((key) => byPlace.get(key) ?? []);
   };
 }
