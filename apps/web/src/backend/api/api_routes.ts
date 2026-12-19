@@ -18,5 +18,8 @@ export const api_routes = {
     // GET = line comments from GitHub, POST = post one to GitHub
     comments: (owner: string, repo: string, number: number) =>
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}/comments`,
+    // POST = finish a review (verdict + draft comments) on GitHub
+    reviews: (owner: string, repo: string, number: number) =>
+      `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}/reviews`,
   },
 };
