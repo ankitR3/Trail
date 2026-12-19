@@ -46,6 +46,8 @@ export type PullDetail = {
   author: PullAuthor;
   baseBranch: string;
   headBranch: string;
+  // The commit the diff shows; a review is pinned to it
+  headSha: string;
   createdAt: string;
   updatedAt: string;
   additions: number;
@@ -103,3 +105,34 @@ export type LineComment = {
 export type NewComment =
   | { path: string; line: number; side: CommentSide; body: string }
   | { inReplyTo: number; body: string };
+
+// The three verdicts a review can end with
+export type ReviewEvent = 'APPROVE' | 'REQUEST_CHANGES' | 'COMMENT';
+
+// A line comment kept in the browser until the review is finished
+export type ReviewDraft = {
+  // Made in the browser; only used to edit or delete the draft
+  id: string;
+  path: string;
+  line: number;
+  side: CommentSide;
+  body: string;
+};
+
+// What the web app sends to finish a review
+export type NewReview = {
+  event: ReviewEvent;
+  body: string;
+  // The commit the reviewer was reading; the server refuses if the PR has moved on
+  headSha: string;
+  comments: { path: string; line: number; side: CommentSide; body: string }[];
+};
+
+// A review GitHub accepted
+export type SubmittedReview = {
+  id: number;
+  // APPROVED, CHANGES_REQUESTED or COMMENTED
+  state: string;
+  url: string;
+  submittedAt: string | null;
+};

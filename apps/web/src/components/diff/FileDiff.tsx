@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import type { DiffFile, DiffLine } from '@repo/diff';
 import CommentForm from '@/src/components/comments/CommentForm';
 import CommentThreadView from '@/src/components/comments/CommentThreadView';
+import DraftView from '@/src/components/comments/DraftView';
 import { usePullCommentsContext } from '@/src/components/comments/PullComments';
 import { commentTarget } from '@/src/lib/comment_threads';
 
@@ -86,7 +87,7 @@ function CommentRow({ children }: { children: ReactNode }) {
 
 function HunkRows({ path, header, lines }: { path: string; header: string; lines: DiffLine[] }) {
   const comments = usePullCommentsContext();
-  // The line whose new-comment box is open (its index in this hunk)
+  // The line whose new-comment box is open (its index in this hunk) — not a review draft
   const [draftLine, setDraftLine] = useState<number | null>(null);
 
   return (
@@ -99,6 +100,7 @@ function HunkRows({ path, header, lines }: { path: string; header: string; lines
       {lines.map((line, index) => {
         const target = comments ? commentTarget(line) : null;
         const threads = comments ? comments.threadsAt(path, line) : [];
+        const drafts = comments ? comments.draftsAt(path, line) : [];
 
         return (
           <Fragment key={index}>
@@ -125,7 +127,7 @@ function HunkRows({ path, header, lines }: { path: string; header: string; lines
               <td className='pr-4 whitespace-pre text-zinc-300'>{line.text}</td>
             </tr>
 
-            {comments && threads.length > 0 && (
+            {comments && (threads.length > 0 || drafts.length > 0) && (
               <CommentRow>
                 {threads.map((thread) => (
                   <CommentThreadView
@@ -134,16 +136,29 @@ function HunkRows({ path, header, lines }: { path: string; header: string; lines
                     onReply={(body) => comments.add({ inReplyTo: thread.root.id, body })}
                   />
                 ))}
+                {drafts.map((draft) => (
+                  <DraftView
+                    key={draft.id}
+                    draft={draft}
+                    onUpdate={(body) => comments.updateDraft(draft.id, body)}
+                    onRemove={() => comments.removeDraft(draft.id)}
+                  />
+                ))}
               </CommentRow>
             )}
 
             {comments && target && draftLine === index && (
               <CommentRow>
                 <CommentForm
-                  submitLabel='Comment'
+                  submitLabel='Comment now'
                   placeholder={`Comment on line ${target.line}`}
+                  note='Drafts post when you finish the review'
                   onSubmit={async (body) => {
                     await comments.add({ path, line: target.line, side: target.side, body });
+                    setDraftLine(null);
+                  }}
+                  onSaveDraft={(body) => {
+                    comments.addDraft({ path, line: target.line, side: target.side, body });
                     setDraftLine(null);
                   }}
                   onCancel={() => setDraftLine(null)}

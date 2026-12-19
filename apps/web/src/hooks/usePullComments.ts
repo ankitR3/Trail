@@ -13,6 +13,8 @@ type Result = {
 // Loads a PR's line comments from the Trail server; add() posts a new one to GitHub.
 export function usePullComments(url: string) {
   const [result, setResult] = useState<Result | null>(null);
+  // Bumped by reload() to fetch the comments again (after a review posts its drafts)
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     // Ignore a response that arrives after the url has already changed
@@ -30,7 +32,7 @@ export function usePullComments(url: string) {
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, reloadCount]);
 
   // A result only counts if it belongs to the current url
   const current = result && result.url === url ? result : null;
@@ -50,10 +52,14 @@ export function usePullComments(url: string) {
     [url]
   );
 
+  // Keeps showing the current comments until the new ones arrive
+  const reload = useCallback(() => setReloadCount((count) => count + 1), []);
+
   return {
     comments: current?.comments ?? [],
     error: current?.error ?? null,
     loading: current === null,
     add,
+    reload,
   };
 }

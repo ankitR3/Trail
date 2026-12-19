@@ -97,6 +97,7 @@ export default function Dashboard() {
             pull={pull.data}
             loading={pull.loading}
             error={pull.error}
+            viewerLogin={me.data?.login ?? null}
           />
         </section>
       </main>
