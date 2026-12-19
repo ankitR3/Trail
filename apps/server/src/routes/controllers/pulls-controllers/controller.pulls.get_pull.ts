@@ -32,6 +32,8 @@ const getPull = async (req: Request, res: Response) => {
       },
       baseBranch: pr.base.ref,
       headBranch: pr.head.ref,
+      // The commit this diff shows; a review is pinned to it
+      headSha: pr.head.sha,
       createdAt: pr.created_at,
       updatedAt: pr.updated_at,
       additions: pr.additions,

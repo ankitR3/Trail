@@ -1,4 +1,4 @@
-import type { GithubPull, GithubReviewComment } from '../types/github';
+import type { GithubPull, GithubReview, GithubReviewComment } from '../types/github';
 
 export const LOGIN_EXPIRED_MESSAGE = 'Your GitHub login has expired. Please log in again.';
 
@@ -148,4 +148,40 @@ export async function postReply(
     { method: 'POST', body: { body } }
   );
   return (await response.json()) as GithubReviewComment;
+}
+
+export type ReviewEvent = 'APPROVE' | 'REQUEST_CHANGES' | 'COMMENT';
+
+export type NewReview = {
+  // The commit the reviewer was reading; the line comments are pinned to it
+  commitId: string;
+  event: ReviewEvent;
+  // The overall summary (may be empty for an approval)
+  body: string;
+  // New line comments sent together with the verdict
+  comments: Omit<NewLineComment, 'commitId'>[];
+};
+
+// Submit a review: the verdict, its summary and any line comments, as one review the author is notified about once
+export async function postReview(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  number: number,
+  review: NewReview
+): Promise<GithubReview> {
+  const response = await githubRequest(
+    `https://api.github.com/repos/${owner}/${repo}/pulls/${number}/reviews`,
+    accessToken,
+    {
+      method: 'POST',
+      body: {
+        commit_id: review.commitId,
+        event: review.event,
+        ...(review.body ? { body: review.body } : {}),
+        comments: review.comments.map(({ path, line, side, body }) => ({ path, line, side, body })),
+      },
+    }
+  );
+  return (await response.json()) as GithubReview;
 }

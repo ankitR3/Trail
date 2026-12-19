@@ -57,3 +57,14 @@ export type GithubReviewComment = {
   created_at: string;
   html_url: string;
 };
+
+// A submitted review on a PR: the verdict plus its summary
+export type GithubReview = {
+  id: number;
+  // APPROVED, CHANGES_REQUESTED or COMMENTED once submitted
+  state: string;
+  body: string;
+  html_url: string;
+  submitted_at: string | null;
+  user: { login: string; avatar_url: string } | null;
+};

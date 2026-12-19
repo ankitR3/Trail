@@ -1,5 +1,6 @@
 import Avatar from '@/src/components/dashboard/Avatar';
 import PullComments from '@/src/components/comments/PullComments';
+import FinishReview from '@/src/components/review/FinishReview';
 import ChangedFiles from '@/src/components/diff/ChangedFiles';
 import ReviewSteps from '@/src/components/steps/ReviewSteps';
 import { timeAgo } from '@/src/lib/time_ago';
@@ -10,6 +11,8 @@ type PullPreviewProps = {
   pull: PullDetail | null;
   loading: boolean;
   error: Error | null;
+  // The logged-in user's GitHub login (they can't approve their own PR)
+  viewerLogin: string | null;
 };
 
 function PreviewMessage({ title, body }: { title: string; body: string }) {
@@ -34,7 +37,7 @@ function PreviewSkeleton() {
   );
 }
 
-export default function PullPreview({ repoFullName, pull, loading, error }: PullPreviewProps) {
+export default function PullPreview({ repoFullName, pull, loading, error, viewerLogin }: PullPreviewProps) {
   if (loading) return <PreviewSkeleton />;
 
   if (error) {
@@ -52,6 +55,7 @@ export default function PullPreview({ repoFullName, pull, loading, error }: Pull
 
   const githubUrl = `https://github.com/${repoFullName}/pull/${pull.number}`;
   const [owner, repo] = repoFullName?.split('/') ?? [];
+  const isAuthor = viewerLogin !== null && viewerLogin.toLowerCase() === pull.author.login.toLowerCase();
 
   return (
     <div className='flex flex-col gap-6 p-6'>
@@ -82,7 +86,16 @@ export default function PullPreview({ repoFullName, pull, loading, error }: Pull
 
       {owner && repo ? (
         // Line comments from GitHub, shared by both diffs below; hover a line and click + to add one
-        <PullComments key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number}>
+        <PullComments
+          key={`${repoFullName}#${pull.number}`}
+          owner={owner}
+          repo={repo}
+          number={pull.number}
+          headSha={pull.headSha}
+        >
+          {/* Finish review — the verdict and the draft comments go to GitHub together. Closed PRs can't be reviewed. */}
+          {pull.state === 'open' && <FinishReview isAuthor={isAuthor} />}
+
           {/* Review steps — the AI splits the PR into small ordered steps.
               key resets its state when you switch to another PR. */}
           <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />

@@ -5,14 +5,29 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 type CommentFormProps = {
   submitLabel: string;
   placeholder: string;
+  // Text to start with (editing a draft)
+  initialBody?: string;
+  // Shown bottom-left, e.g. "Posts to GitHub"
+  note?: string;
   // Rejects with the reason if GitHub refuses; the text is kept so nothing is lost
   onSubmit: (body: string) => Promise<void>;
+  // When given, an "Add to review" button keeps the comment as a draft instead of posting it.
+  // It becomes the main action (and what ⌘/Ctrl+Enter does).
+  onSaveDraft?: (body: string) => void;
   onCancel: () => void;
 };
 
-// A text box for a new comment or a reply. ⌘/Ctrl+Enter posts, Esc cancels.
-export default function CommentForm({ submitLabel, placeholder, onSubmit, onCancel }: CommentFormProps) {
-  const [body, setBody] = useState('');
+// A text box for a new comment, a reply or a draft. ⌘/Ctrl+Enter does the main action, Esc cancels.
+export default function CommentForm({
+  submitLabel,
+  placeholder,
+  initialBody = '',
+  note = 'Posts to GitHub',
+  onSubmit,
+  onSaveDraft,
+  onCancel,
+}: CommentFormProps) {
+  const [body, setBody] = useState(initialBody);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canPost = body.trim().length > 0 && !posting;
@@ -22,26 +37,41 @@ export default function CommentForm({ submitLabel, placeholder, onSubmit, onCanc
     setPosting(true);
     setError(null);
     try {
-      await onSubmit(body);
+      await onSubmit(body.trim());
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Couldn’t post this comment');
       setPosting(false);
     }
   }
 
+  function saveDraft() {
+    if (!canPost || !onSaveDraft) return;
+    onSaveDraft(body.trim());
+  }
+
+  function mainAction() {
+    if (onSaveDraft) saveDraft();
+    else void post();
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    void post();
+    mainAction();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      void post();
+      mainAction();
     } else if (event.key === 'Escape') {
       onCancel();
     }
   }
+
+  const primaryButton =
+    'rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-950 transition-[background-color,transform] hover:bg-zinc-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+  const secondaryButton =
+    'rounded-md border border-white/[0.1] px-2.5 py-1 text-xs text-zinc-200 transition-[background-color,transform] hover:bg-white/[0.06] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
     <form onSubmit={handleSubmit} className='flex flex-col gap-2'>
@@ -57,7 +87,7 @@ export default function CommentForm({ submitLabel, placeholder, onSubmit, onCanc
       />
       {error && <p className='text-xs text-rose-300'>{error}</p>}
       <div className='flex items-center justify-end gap-2'>
-        <span className='mr-auto text-xs text-zinc-600'>Posts to GitHub</span>
+        <span className='mr-auto text-xs text-zinc-600'>{note}</span>
         <button
           type='button'
           onClick={onCancel}
@@ -65,13 +95,20 @@ export default function CommentForm({ submitLabel, placeholder, onSubmit, onCanc
         >
           Cancel
         </button>
-        <button
-          type='submit'
-          disabled={!canPost}
-          className='rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-950 transition-[background-color,transform] hover:bg-zinc-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50'
-        >
-          {posting ? 'Posting…' : submitLabel}
-        </button>
+        {onSaveDraft ? (
+          <>
+            <button type='button' onClick={() => void post()} disabled={!canPost} className={secondaryButton}>
+              {posting ? 'Posting…' : submitLabel}
+            </button>
+            <button type='submit' disabled={!canPost} className={primaryButton}>
+              Add to review
+            </button>
+          </>
+        ) : (
+          <button type='submit' disabled={!canPost} className={primaryButton}>
+            {posting ? 'Posting…' : submitLabel}
+          </button>
+        )}
       </div>
     </form>
   );
