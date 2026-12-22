@@ -27,6 +27,9 @@ export type ReviewView = {
 // this map starts empty, so a PR the database still calls "generating" is known to be dead.
 const progressById = new Map<number, string>();
 
+// The running generation itself, by PullRequest id, so a webhook can wait for it to finish
+const jobsById = new Map<number, Promise<void>>();
+
 // GitHub names are case-insensitive ("AnkitR3/Trail" = "ankitr3/trail"), so store one spelling
 function normalize(key: PullKey): PullKey {
   return { owner: key.owner.toLowerCase(), repo: key.repo.toLowerCase(), number: key.number };
@@ -86,29 +89,66 @@ export async function startGeneration(key: PullKey, headSha: string, diff: strin
     return false;
   }
 
+  const pullRequestId = await markGenerating(where, headSha);
+  // Not awaited: a big PR can take minutes, so the web app polls loadReview until it's done
+  void runTracked(pullRequestId, diff, prTitle);
+  return true;
+}
+
+// For webhooks: waits for any generation already running on this PR, then makes steps for headSha
+// and resolves when they're saved. Unlike startGeneration, a new commit is never dropped
+// just because the previous one is still being worked on.
+export async function generateAndWait(key: PullKey, headSha: string, diff: string, prTitle: string): Promise<void> {
+  const where = normalize(key);
+  for (;;) {
+    const existing = await db.orm.public.PullRequest.where(where).first();
+    const running = existing ? jobsById.get(existing.id) : undefined;
+    if (!running) break;
+    await running;
+  }
+
+  const pullRequestId = await markGenerating(where, headSha);
+  await runTracked(pullRequestId, diff, prTitle);
+}
+
+// Saves the PR as "generating" for headSha and returns its id
+async function markGenerating(where: PullKey, headSha: string): Promise<number> {
   const fields = { headSha, status: 'generating' as const, error: null, aiModel: OLLAMA_MODEL };
   const record = await db.orm.public.PullRequest.upsert({
     create: { ...where, ...fields },
     update: fields,
     conflictOn: where,
   });
+  return record.id;
+}
 
-  // Not awaited: a big PR can take minutes, so the web app polls loadReview until it's done
-  void runGeneration(record.id, diff, prTitle);
-  return true;
+// Runs the AI and remembers the job until it ends. Never rejects: failures are saved on the PR.
+async function runTracked(pullRequestId: number, diff: string, prTitle: string): Promise<void> {
+  // Set before any await, so isStuck and generateAndWait see the job straight away
+  progressById.set(pullRequestId, 'Starting…');
+  const job = runGeneration(pullRequestId, diff, prTitle).catch((error) => {
+    console.error(`Couldn't save the failure for PullRequest ${pullRequestId}:`, error);
+  });
+  jobsById.set(pullRequestId, job);
+  try {
+    await job;
+  } finally {
+    // A newer job may have taken this PR's slot; only clear our own
+    if (jobsById.get(pullRequestId) === job) {
+      jobsById.delete(pullRequestId);
+      progressById.delete(pullRequestId);
+    }
+  }
 }
 
 async function runGeneration(pullRequestId: number, diff: string, prTitle: string): Promise<void> {
   try {
-    progressById.set(pullRequestId, 'Starting…');
     const steps = await generateSteps(diff, prTitle, (message) => progressById.set(pullRequestId, message));
     await saveSteps(pullRequestId, steps);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Something went wrong while generating steps.';
     console.error(`Step generation failed for PullRequest ${pullRequestId}:`, error);
     await db.orm.public.PullRequest.where({ id: pullRequestId }).update({ status: 'failed', error: message });
-  } finally {
-    progressById.delete(pullRequestId);
   }
 }
 
