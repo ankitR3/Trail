@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { parseDiff } from '@repo/diff';
+import { MovedCodeProvider } from '@/src/components/diff/MovedCode';
 import StepItem from '@/src/components/steps/StepItem';
 import type { ReviewStep } from '@/src/types/api';
 
@@ -59,19 +60,22 @@ export default function StepList({ steps, diff, storageKey }: StepListProps) {
         </div>
       </div>
 
-      <ol className='mt-2 divide-y divide-white/[0.04]'>
-        {steps.map((step) => (
-          <StepItem
-            key={step.order}
-            step={step}
-            allFiles={allFiles}
-            open={openStep === step.order}
-            viewed={viewed.has(step.order)}
-            onToggleOpen={() => setOpenStep(openStep === step.order ? null : step.order)}
-            onToggleViewed={() => toggleViewed(step.order)}
-          />
-        ))}
-      </ol>
+      {/* Moves are found across the whole PR, so a step showing one side still knows where the other went */}
+      <MovedCodeProvider files={allFiles}>
+        <ol className='mt-2 divide-y divide-white/[0.04]'>
+          {steps.map((step) => (
+            <StepItem
+              key={step.order}
+              step={step}
+              allFiles={allFiles}
+              open={openStep === step.order}
+              viewed={viewed.has(step.order)}
+              onToggleOpen={() => setOpenStep(openStep === step.order ? null : step.order)}
+              onToggleViewed={() => toggleViewed(step.order)}
+            />
+          ))}
+        </ol>
+      </MovedCodeProvider>
     </>
   );
 }

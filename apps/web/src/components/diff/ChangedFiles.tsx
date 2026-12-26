@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import FileDiff from '@/src/components/diff/FileDiff';
+import { MovedCodeProvider } from '@/src/components/diff/MovedCode';
 import { parseDiff } from '@repo/diff';
 
 type ChangedFilesProps = {
@@ -44,16 +45,18 @@ export default function ChangedFiles({ diff }: ChangedFilesProps) {
       {files.length === 0 ? (
         <p className='px-4 py-4 text-sm text-zinc-500'>This pull request has no file changes.</p>
       ) : (
-        <ul className='divide-y divide-white/[0.04]'>
-          {files.map((file) => (
-            <FileDiff
-              key={file.path}
-              file={file}
-              expanded={expanded.has(file.path)}
-              onToggle={() => toggle(file.path)}
-            />
-          ))}
-        </ul>
+        <MovedCodeProvider files={files}>
+          <ul className='divide-y divide-white/[0.04]'>
+            {files.map((file) => (
+              <FileDiff
+                key={file.path}
+                file={file}
+                expanded={expanded.has(file.path)}
+                onToggle={() => toggle(file.path)}
+              />
+            ))}
+          </ul>
+        </MovedCodeProvider>
       )}
     </section>
   );
