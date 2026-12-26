@@ -1,0 +1,33 @@
+# Local development database for Trail.
+#
+#   Start:  cd packages/database && docker compose up -d   (or: bun run db:up)
+#   Stop:   cd packages/database && docker compose down     (or: bun run db:down)
+#
+# Compose finds this file by walking up from packages/database, and reads POSTGRES_PASSWORD
+# from the root .env (the same password as in DATABASE_URL).
+# Host port 5436 matches DATABASE_URL in .env.
+
+services:
+  db:
+    # Pinned to 18: the data folder only works with the major version that created it
+    image: postgres:18
+    container_name: trail
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?add POSTGRES_PASSWORD to the root .env}
+      POSTGRES_DB: postgres
+    ports:
+      - '5436:5432'
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql (not .../data)
+      - trail_pgdata:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  trail_pgdata:
+    name: trail_pgdata
