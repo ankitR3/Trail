@@ -23,6 +23,8 @@
     "temporal-polyfill": "^1.0.8"
   },
   "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
     "contract:emit": "prisma contract emit"
   }
 }
