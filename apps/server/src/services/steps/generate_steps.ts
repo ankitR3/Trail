@@ -1,4 +1,15 @@
-import { parseDiff, type DiffFile, type HunkRef } from '@repo/diff';
+import {
+  detectMoves,
+  formatRange,
+  indexMoves,
+  moveKey,
+  parseDiff,
+  type CodeMove,
+  type DiffFile,
+  type DiffLine,
+  type HunkRef,
+  type MoveMark,
+} from '@repo/diff';
 import { askOllama } from './ollama';
 
 export type GeneratedStep = {
@@ -24,6 +35,8 @@ const GENERATED_FILES = [
 const KEY_LINES_PER_HUNK = 3; // changed lines shown per hunk
 const MAX_KEY_LINE_LENGTH = 80;
 const OVERVIEW_CHAR_BUDGET = 28_000; // ≈ 7–8K tokens; a PR bigger than this is split into several calls
+// A hunk counts as "moved code" when at least this share of its changed lines moved as-is
+const MOVED_HUNK_SHARE = 0.7;
 
 const SYSTEM_PROMPT = `You help people review pull requests.
 You get an overview of every change ("hunk") in a PR and group the hunks into review steps a reviewer reads in order.
@@ -33,6 +46,8 @@ Rules:
 - Do NOT make one step per file. Group related files together.
 - Order: foundations first. Database schema and shared types, then server code, then UI, then config and docs.
 - Every hunk ID belongs to exactly one step. Use only the hunk IDs you were given.
+- A hunk marked "MOVED" is code that was relocated, not rewritten. Put both sides of a move
+  (the "moved to" hunk and the "moved from" hunk) in the same step, for example "Move parser into its own file".
 - title: starts with a verb, at most 8 words.
 - summary: ONE short sentence (under 20 words) on what changed and why.`;
 
@@ -71,7 +86,9 @@ export async function generateSteps(diff: string, prTitle: string, onProgress: O
   const reviewable = files.filter((file) => !isGenerated(file.path));
   const generated = files.filter((file) => isGenerated(file.path));
 
-  const hunks = labelHunks(reviewable);
+  // Code that moved as-is needs no re-reading, so the AI gets a one-line note instead of its lines
+  const moves = indexMoves(detectMoves(reviewable));
+  const hunks = labelHunks(reviewable, moves);
   const steps: GeneratedStep[] = [];
   const used = new Set<string>();
 
@@ -123,7 +140,7 @@ function isGenerated(path: string): boolean {
 // Gives every hunk a short ID and an overview line:
 //   [h12] packages/database/src/prisma/contract.prisma (added) +12 −0 | model User { | id Int @id …
 // Files without hunks (binary files, pure renames) have no code to review, so they're left out.
-function labelHunks(files: DiffFile[]): LabeledHunk[] {
+function labelHunks(files: DiffFile[], moves: Map<string, MoveMark>): LabeledHunk[] {
   const labeled: LabeledHunk[] = [];
 
   for (const file of files) {
@@ -134,17 +151,55 @@ function labelHunks(files: DiffFile[]): LabeledHunk[] {
       const removed = hunk.lines.filter((line) => line.kind === 'remove').length;
       // The function or block the hunk sits in, from its @@ header ("@@ -1,8 +1,11 @@ function foo")
       const context = hunk.header.replace(/^@@[^@]*@@\s*/, '');
+      const moveNote = describeMoves(file.path, hunk.lines, moves);
       const keyLines = hunk.lines
         .filter((line) => line.kind !== 'context' && line.text.trim() !== '')
+        // In a moved hunk only the lines that really changed are worth showing
+        .filter((line) => !moveNote || !movedAsIs(file.path, line, moves))
         .slice(0, KEY_LINES_PER_HUNK)
         .map((line) => line.text.trim().slice(0, MAX_KEY_LINE_LENGTH));
 
-      const parts = [`[${id}] ${file.path}${status} +${added} −${removed}`, context, ...keyLines].filter(Boolean);
+      const parts = [`[${id}] ${file.path}${status} +${added} −${removed}`, context, moveNote, ...keyLines].filter(Boolean);
       labeled.push({ id, ref: { path: file.path, hunk: index }, overview: parts.join(' | ') });
     });
   }
 
   return labeled;
+}
+
+function moveMarkOf(path: string, line: DiffLine, moves: Map<string, MoveMark>): MoveMark | undefined {
+  if (line.kind === 'remove' && line.oldNumber !== null) return moves.get(moveKey(path, 'old', line.oldNumber));
+  if (line.kind === 'add' && line.newNumber !== null) return moves.get(moveKey(path, 'new', line.newNumber));
+  return undefined;
+}
+
+function movedAsIs(path: string, line: DiffLine, moves: Map<string, MoveMark>): boolean {
+  const mark = moveMarkOf(path, line, moves);
+  return mark !== undefined && !mark.changed;
+}
+
+// "MOVED from src/a.ts:10–60 (1 line changed)" when most of the hunk is moved code, otherwise null
+function describeMoves(path: string, lines: DiffLine[], moves: Map<string, MoveMark>): string | null {
+  const changed = lines.filter((line) => line.kind !== 'context');
+  const marks = changed.map((line) => moveMarkOf(path, line, moves));
+  const asIs = marks.filter((mark) => mark && !mark.changed).length;
+  if (changed.length === 0 || asIs / changed.length < MOVED_HUNK_SHARE) return null;
+
+  const seen = new Map<string, { move: CodeMove; side: 'old' | 'new' }>();
+  for (const mark of marks) {
+    if (mark) seen.set(`${mark.move.id}:${mark.side}`, { move: mark.move, side: mark.side });
+  }
+
+  return [...seen.values()]
+    .map(({ move, side }) => {
+      const edits = side === 'new' ? move.changedNew.length : move.changedOld.length;
+      const detail = edits === 0 ? 'unchanged' : `${edits} ${edits === 1 ? 'line' : 'lines'} changed`;
+      if (move.reindented) return `MOVED: re-indented only (${detail})`;
+      return side === 'new'
+        ? `MOVED from ${formatRange(move.from)} (${detail})`
+        : `MOVED to ${formatRange(move.to)} (${detail})`;
+    })
+    .join('; ');
 }
 
 // Groups hunk overviews into calls that each fit in the model's memory, keeping file order
