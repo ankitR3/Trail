@@ -11,6 +11,10 @@ import addReview from '../controllers/reviews-controllers/controller.reviews.add
 import listFixes from '../controllers/fixes-controllers/controller.fixes.list_fixes';
 import startFix from '../controllers/fixes-controllers/controller.fixes.start_fix';
 import discardFix from '../controllers/fixes-controllers/controller.fixes.discard_fix';
+import getAiReview from '../controllers/ai-review-controllers/controller.ai_review.get_ai_review';
+import startAiReview from '../controllers/ai-review-controllers/controller.ai_review.start_ai_review';
+import discardAiReview from '../controllers/ai-review-controllers/controller.ai_review.discard_ai_review';
+import dismissFinding from '../controllers/ai-review-controllers/controller.ai_review.dismiss_finding';
 
 const router: RouterType = Router();
 
@@ -32,9 +36,15 @@ router.post('/repos/:owner/:repo/pulls/:number/comments', addComment);
 // Finish a review — the verdict and draft comments go to GitHub as one review
 router.post('/repos/:owner/:repo/pulls/:number/reviews', addReview);
 
-// Fix with AI — makes a fix for one comment in a sandbox. Nothing is pushed to GitHub.
+// Fix with AI — makes a fix for one comment or finding in a sandbox. Nothing is pushed to GitHub.
 router.get('/repos/:owner/:repo/pulls/:number/fixes', listFixes);
 router.post('/repos/:owner/:repo/pulls/:number/fixes', startFix);
-router.delete('/repos/:owner/:repo/pulls/:number/fixes/:commentId', discardFix);
+router.delete('/repos/:owner/:repo/pulls/:number/fixes/:target', discardFix);
+
+// Review with AI — looks for problems in the PR. Nothing is posted to GitHub.
+router.get('/repos/:owner/:repo/pulls/:number/ai-review', getAiReview);
+router.post('/repos/:owner/:repo/pulls/:number/ai-review', startAiReview);
+router.delete('/repos/:owner/:repo/pulls/:number/ai-review', discardAiReview);
+router.delete('/repos/:owner/:repo/pulls/:number/ai-review/findings/:findingId', dismissFinding);
 
 export default router;

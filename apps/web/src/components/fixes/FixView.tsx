@@ -2,22 +2,17 @@
 
 import dynamic from 'next/dynamic';
 import ElapsedTime from '@/src/components/steps/ElapsedTime';
-import type { Fix } from '@/src/types/api';
+import type { Fixing } from '@/src/components/fixes/PullFixes';
 
 // Loaded on its own because FileDiff shows comment threads, which show this: a plain import would go in a circle
 const FixDiff = dynamic(() => import('@/src/components/fixes/FixDiff'));
 
-type FixViewProps = {
-  fix: Fix;
-  // A start or discard request is on its way
-  busy: boolean;
-  canRetry: boolean;
-  onRetry: () => void;
-  onDiscard: () => void;
-};
+// The AI's fix for a comment or finding: its live progress, then the change it suggests.
+// Shows nothing until a fix is asked for.
+export default function FixView({ fixing }: { fixing: Fixing }) {
+  const { fix, busy, error, canStart, start, discard } = fixing;
+  if (!fix) return error ? <p className='text-xs text-rose-300'>{error}</p> : null;
 
-// The AI's fix for a comment: its live progress, then the change it suggests
-export default function FixView({ fix, busy, canRetry, onRetry, onDiscard }: FixViewProps) {
   const running = fix.status === 'running';
   const button =
     'rounded-md px-2 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
@@ -36,16 +31,17 @@ export default function FixView({ fix, busy, canRetry, onRetry, onDiscard }: Fix
             <ElapsedTime since={fix.startedAt} />
           </span>
         )}
-        {!running && canRetry && (
-          <button onClick={onRetry} disabled={busy} className={button}>
+        {!running && canStart && (
+          <button onClick={start} disabled={busy} className={button}>
             Try again
           </button>
         )}
-        <button onClick={onDiscard} disabled={busy} className={button}>
+        <button onClick={discard} disabled={busy} className={button}>
           {running ? 'Cancel' : 'Discard'}
         </button>
       </div>
 
+      {error && <p className='text-xs text-rose-300'>{error}</p>}
       {fix.status === 'failed' && <p className='text-sm break-words text-rose-300'>{fix.error}</p>}
       {fix.status === 'ready' && (
         <>

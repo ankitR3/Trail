@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import Avatar from '@/src/components/dashboard/Avatar';
 import CommentForm from '@/src/components/comments/CommentForm';
+import FixButton from '@/src/components/fixes/FixButton';
 import FixView from '@/src/components/fixes/FixView';
-import { usePullFixesContext } from '@/src/components/fixes/PullFixes';
+import { useFix } from '@/src/components/fixes/PullFixes';
 import type { CommentThread } from '@/src/lib/comment_threads';
 import { timeAgo } from '@/src/lib/time_ago';
 import type { LineComment } from '@/src/types/api';
@@ -35,27 +36,11 @@ type CommentThreadViewProps = {
 // A comment, its replies, a reply box, and the AI's fix for it
 export default function CommentThreadView({ thread, onReply }: CommentThreadViewProps) {
   const [replying, setReplying] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [fixError, setFixError] = useState<string | null>(null);
-  const fixes = usePullFixesContext();
-  const fix = fixes?.fixFor(thread.root.id) ?? null;
+  const fixing = useFix(String(thread.root.id), { commentId: thread.root.id });
 
   async function reply(body: string) {
     await onReply(body);
     setReplying(false);
-  }
-
-  // Runs a fix action and shows why if the server refuses
-  async function runFixAction(action: (commentId: number) => Promise<void>) {
-    setStarting(true);
-    setFixError(null);
-    try {
-      await action(thread.root.id);
-    } catch (failure) {
-      setFixError(failure instanceof Error ? failure.message : 'Something went wrong');
-    } finally {
-      setStarting(false);
-    }
   }
 
   return (
@@ -78,27 +63,10 @@ export default function CommentThreadView({ thread, onReply }: CommentThreadView
           >
             Reply
           </button>
-          {fixes?.canStart && !fix && (
-            <button
-              onClick={() => void runFixAction(fixes.start)}
-              disabled={starting}
-              className='rounded-md px-2 py-1 text-xs text-emerald-300 transition-colors hover:bg-emerald-500/10 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              {starting ? 'Starting…' : 'Fix with AI'}
-            </button>
-          )}
+          <FixButton fixing={fixing} />
         </div>
       )}
-      {fixError && <p className='text-xs text-rose-300'>{fixError}</p>}
-      {fixes && fix && (
-        <FixView
-          fix={fix}
-          busy={starting}
-          canRetry={fixes.canStart}
-          onRetry={() => void runFixAction(fixes.start)}
-          onDiscard={() => void runFixAction(fixes.discard)}
-        />
-      )}
+      <FixView fixing={fixing} />
     </div>
   );
 }

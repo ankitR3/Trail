@@ -1,9 +1,13 @@
-import { askFixModel, type ChatMessage } from './fix_model';
-import { describeToolCall, fixTools, runTool } from './fix_tools';
-import { createSandbox, type Sandbox } from './sandbox';
+import { editingTools, text, tool } from '../agent/agent_tools';
+import { runAgent } from '../agent/run_agent';
+import { createSandbox } from '../agent/sandbox';
 
-// How many times the AI may answer before Trail gives up on a fix
-const MAX_TURNS = 40;
+const FINISH_TOOL = tool(
+  'finish',
+  'Call this once the fix is done, or if no code change is needed.',
+  { summary: text('For the reviewer: what you changed and why, and which checks you ran, in 1 to 3 plain sentences.') },
+  ['summary']
+);
 
 // The comment to fix, with what the reviewer was looking at
 export type FixRequest = {
@@ -14,7 +18,7 @@ export type FixRequest = {
   side: 'LEFT' | 'RIGHT' | null;
   // The piece of diff around the comment
   diffHunk: string | null;
-  // The first comment and its replies, oldest first
+  // The first comment and its replies, oldest first. For a problem the AI review found, just that.
   thread: { author: string; body: string }[];
 };
 
@@ -48,38 +52,6 @@ function describeRequest(request: FixRequest, dependencies: string): string {
     .join('\n\n');
 }
 
-async function work(
-  sandbox: Sandbox,
-  request: FixRequest,
-  signal: AbortSignal,
-  onProgress: (message: string) => void
-): Promise<string> {
-  const messages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: describeRequest(request, sandbox.dependencies) },
-  ];
-
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
-    onProgress('Thinking…');
-    const { content, toolCalls } = await askFixModel(messages, fixTools, signal);
-    messages.push({ role: 'assistant', content, ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}) });
-
-    if (toolCalls.length === 0) {
-      messages.push({ role: 'user', content: 'Use a tool to continue, or call finish if you are done.' });
-      continue;
-    }
-
-    for (const call of toolCalls) {
-      onProgress(describeToolCall(call).slice(0, 120));
-      const outcome = await runTool(sandbox, call);
-      if ('finished' in outcome) return outcome.finished;
-      messages.push({ role: 'tool', tool_call_id: call.id, content: outcome.result });
-    }
-  }
-
-  throw new Error(`The AI didn’t finish within ${MAX_TURNS} steps. Try again, or make the comment more specific.`);
-}
-
 // Fixes one review comment in a fresh sandbox and returns the change. Nothing leaves the sandbox except the diff.
 export async function runFix(
   request: FixRequest,
@@ -89,7 +61,17 @@ export async function runFix(
 ): Promise<FixResult> {
   const sandbox = await createSandbox(tarball, signal, onProgress);
   try {
-    const summary = await work(sandbox, request, signal, onProgress);
+    const summary = await runAgent<string>({
+      sandbox,
+      system: SYSTEM_PROMPT,
+      prompt: describeRequest(request, sandbox.dependencies),
+      tools: editingTools,
+      finishTool: FINISH_TOOL,
+      readFinish: (args) =>
+        typeof args.summary === 'string' ? { value: args.summary.trim() } : { problem: 'summary is missing' },
+      signal,
+      onProgress,
+    });
     const diff = await sandbox.diff();
     if (!diff.trim()) throw new Error(`The AI didn’t change any code. It said: ${summary || 'nothing'}`);
     return { summary, diff };
