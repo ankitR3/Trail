@@ -136,3 +136,25 @@ export type SubmittedReview = {
   url: string;
   submittedAt: string | null;
 };
+
+export type FixStatus = 'running' | 'ready' | 'failed';
+
+// An AI fix for one comment thread. It's only a suggestion in Trail: nothing is pushed to GitHub.
+export type Fix = {
+  // The thread's first comment
+  commentId: number;
+  status: FixStatus;
+  error: string | null;
+  // What the AI says it changed
+  summary: string | null;
+  // The change, on top of headSha
+  diff: string | null;
+  aiModel: string;
+  headSha: string;
+  requestedBy: string;
+  // While running: what the AI is doing right now, and when it was asked for
+  progress: string | null;
+  startedAt: string | null;
+  // true when the PR got new commits after this fix was made
+  stale: boolean;
+};

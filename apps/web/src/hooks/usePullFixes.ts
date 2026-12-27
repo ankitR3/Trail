@@ -1,0 +1,73 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { fetchJson } from '@/src/backend/api/fetch_json';
+import type { Fix } from '@/src/types/api';
+
+// While a fix is being made, check back this often
+const POLL_MS = 3000;
+
+type Result = {
+  url: string;
+  fixes: Fix[];
+  error: Error | null;
+};
+
+// Loads the AI fixes for a PR's comments, and keeps reloading while one is being made.
+export function usePullFixes(url: string) {
+  const [result, setResult] = useState<Result | null>(null);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    // Ignore a response that arrives after the url has already changed
+    let cancelled = false;
+
+    fetchJson<Fix[]>(url).then(
+      (fixes) => {
+        if (!cancelled) setResult({ url, fixes, error: null });
+      },
+      (error: Error) => {
+        // Keep showing the fixes we have, so one failed check doesn't hide them
+        if (!cancelled) setResult((latest) => ({ url, fixes: latest?.url === url ? latest.fixes : [], error }));
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [url, reloadCount]);
+
+  // A result only counts if it belongs to the current url
+  const current = result && result.url === url ? result : null;
+  const running = current?.fixes.some((fix) => fix.status === 'running') ?? false;
+
+  // Poll: each new result re-arms the timer until nothing is running
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => setReloadCount((count) => count + 1), POLL_MS);
+    return () => clearTimeout(timer);
+  }, [running, current]);
+
+  // Both throw if the server refuses, so the thread can show why
+  const start = useCallback(
+    async (commentId: number): Promise<void> => {
+      await fetchJson(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commentId }),
+      });
+      setReloadCount((count) => count + 1);
+    },
+    [url]
+  );
+
+  const discard = useCallback(
+    async (commentId: number): Promise<void> => {
+      await fetchJson(`${url}/${commentId}`, { method: 'DELETE' });
+      setReloadCount((count) => count + 1);
+    },
+    [url]
+  );
+
+  return { fixes: current?.fixes ?? [], error: current?.error ?? null, start, discard };
+}

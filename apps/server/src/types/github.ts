@@ -32,8 +32,9 @@ export type GithubPull = {
   body: string | null;
   state: string;
   user: { login: string; avatar_url: string };
-  base: { ref: string };
-  head: { ref: string; sha: string };
+  base: { ref: string; repo: { id: number } };
+  // repo is null when the fork the PR came from was deleted
+  head: { ref: string; sha: string; repo: { id: number } | null };
   created_at: string;
   updated_at: string;
   additions: number;
@@ -52,6 +53,8 @@ export type GithubReviewComment = {
   // null when the commented line is no longer in the PR's current diff ("outdated")
   line: number | null;
   side: 'LEFT' | 'RIGHT' | null;
+  // The piece of diff the comment was made on
+  diff_hunk?: string;
   body: string;
   user: { login: string; avatar_url: string } | null;
   created_at: string;

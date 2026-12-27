@@ -73,6 +73,12 @@ export async function fetchPullDiff(accessToken: string, owner: string, repo: st
   return response.text();
 }
 
+// The whole repo at one commit, as a .tar.gz
+export async function fetchPullTarball(accessToken: string, owner: string, repo: string, sha: string): Promise<Uint8Array> {
+  const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/tarball/${sha}`, accessToken);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 // GitHub hands out at most 100 comments per page; stop after this many pages
 const MAX_COMMENT_PAGES = 10;
 

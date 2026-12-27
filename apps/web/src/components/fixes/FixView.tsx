@@ -1,0 +1,61 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import ElapsedTime from '@/src/components/steps/ElapsedTime';
+import type { Fix } from '@/src/types/api';
+
+// Loaded on its own because FileDiff shows comment threads, which show this: a plain import would go in a circle
+const FixDiff = dynamic(() => import('@/src/components/fixes/FixDiff'));
+
+type FixViewProps = {
+  fix: Fix;
+  // A start or discard request is on its way
+  busy: boolean;
+  canRetry: boolean;
+  onRetry: () => void;
+  onDiscard: () => void;
+};
+
+// The AI's fix for a comment: its live progress, then the change it suggests
+export default function FixView({ fix, busy, canRetry, onRetry, onDiscard }: FixViewProps) {
+  const running = fix.status === 'running';
+  const button =
+    'rounded-md px-2 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
+
+  return (
+    <div className='flex flex-col gap-2 border-t border-white/[0.08] pt-3'>
+      <div className='flex items-center gap-2'>
+        <span className='shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300'>
+          AI fix
+        </span>
+        <span className='min-w-0 flex-1 truncate text-xs text-zinc-500'>
+          {running ? fix.progress : `${fix.aiModel} · not on GitHub`}
+        </span>
+        {fix.startedAt && (
+          <span className='shrink-0 text-xs text-zinc-500'>
+            <ElapsedTime since={fix.startedAt} />
+          </span>
+        )}
+        {!running && canRetry && (
+          <button onClick={onRetry} disabled={busy} className={button}>
+            Try again
+          </button>
+        )}
+        <button onClick={onDiscard} disabled={busy} className={button}>
+          {running ? 'Cancel' : 'Discard'}
+        </button>
+      </div>
+
+      {fix.status === 'failed' && <p className='text-sm break-words text-rose-300'>{fix.error}</p>}
+      {fix.status === 'ready' && (
+        <>
+          {fix.stale && (
+            <p className='text-xs text-amber-300'>This pull request has new commits since this fix was made.</p>
+          )}
+          {fix.summary && <p className='text-sm break-words whitespace-pre-wrap text-zinc-200'>{fix.summary}</p>}
+          {fix.diff && <FixDiff diff={fix.diff} />}
+        </>
+      )}
+    </div>
+  );
+}
