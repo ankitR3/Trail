@@ -133,7 +133,7 @@ export async function generateSteps(diff: string, prTitle: string, onProgress: O
   return steps;
 }
 
-function isGenerated(path: string): boolean {
+export function isGenerated(path: string): boolean {
   return GENERATED_FILES.some((pattern) => pattern.test(path));
 }
 

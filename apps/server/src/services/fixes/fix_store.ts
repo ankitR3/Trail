@@ -4,10 +4,15 @@ import { getAccessToken } from '../github_tokens';
 import type { PullKey } from '../steps/review_store';
 import { runFix, type FixRequest } from './run_fix';
 
-export type FixKey = PullKey & { commentId: number };
+// What a fix is for: a GitHub comment's id, or "finding-<id>" for a problem from the AI review
+export type FixKey = PullKey & { target: string };
+
+export function findingTarget(findingId: string): string {
+  return `finding-${findingId}`;
+}
 
 export type FixView = {
-  commentId: number;
+  target: string;
   status: 'running' | 'ready' | 'failed';
   error: string | null;
   summary: string | null;
@@ -44,10 +49,10 @@ function pullColumns(key: PullKey) {
 }
 
 function fixColumns(key: FixKey) {
-  return { ...pullColumns(key), commentId: String(key.commentId) };
+  return { ...pullColumns(key), commentId: key.target };
 }
 
-// Every fix made for a PR's comments
+// Every fix made for a PR's comments and AI review findings
 export async function loadFixes(key: PullKey): Promise<FixView[]> {
   const records = await db.orm.public.FixJob.where(pullColumns(key)).all();
 
@@ -56,7 +61,7 @@ export async function loadFixes(key: PullKey): Promise<FixView[]> {
     const running = record.status === 'running' && job !== undefined;
     const died = record.status === 'running' && !job;
     return {
-      commentId: Number(record.commentId),
+      target: record.commentId,
       status: died ? 'failed' : record.status,
       error: died ? 'The fix stopped because the Trail server restarted. Try again.' : record.error,
       summary: record.summary,
@@ -70,7 +75,7 @@ export async function loadFixes(key: PullKey): Promise<FixView[]> {
   });
 }
 
-// Saves the fix as "running" and queues it. Returns false if this comment is already being fixed.
+// Saves the fix as "running" and queues it. Returns false if this is already being fixed.
 export async function startFix(fix: NewFix): Promise<boolean> {
   const where = fixColumns(fix.key);
   const existing = await db.orm.public.FixJob.where(where).first();
@@ -113,7 +118,7 @@ export async function discardFix(key: FixKey): Promise<void> {
   jobs.get(existing.id)?.controller.abort(new Error('Cancelled'));
 }
 
-// Runs the waiting fixes one at a time, so this machine never has two sandboxes at once
+// Runs the waiting fixes one at a time, so a burst of clicks doesn't start a pile of paid sandboxes
 async function drain(): Promise<void> {
   if (working) return;
   working = true;

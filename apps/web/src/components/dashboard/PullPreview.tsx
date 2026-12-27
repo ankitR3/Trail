@@ -1,4 +1,5 @@
 import Avatar from '@/src/components/dashboard/Avatar';
+import AiReview from '@/src/components/ai-review/AiReview';
 import PullComments from '@/src/components/comments/PullComments';
 import PullFixes from '@/src/components/fixes/PullFixes';
 import FinishReview from '@/src/components/review/FinishReview';
@@ -94,10 +95,13 @@ export default function PullPreview({ repoFullName, pull, loading, error, viewer
           number={pull.number}
           headSha={pull.headSha}
         >
-          {/* AI fixes for the comments. Closed PRs can't get new ones. */}
+          {/* AI fixes for the comments and AI findings. Closed PRs can't get new ones. */}
           <PullFixes owner={owner} repo={repo} number={pull.number} canStart={pull.state === 'open'}>
             {/* Finish review — the verdict and the draft comments go to GitHub together. Closed PRs can't be reviewed. */}
             {pull.state === 'open' && <FinishReview isAuthor={isAuthor} />}
+
+            {/* Review with AI — looks for problems in the changes. Nothing goes to GitHub by itself. */}
+            <AiReview owner={owner} repo={repo} number={pull.number} canStart={pull.state === 'open'} />
 
             {/* Review steps — the AI splits the PR into small ordered steps.
                 key resets its state when you switch to another PR. */}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchJson } from '@/src/backend/api/fetch_json';
-import type { Fix } from '@/src/types/api';
+import type { Fix, FixRequest } from '@/src/types/api';
 
 // While a fix is being made, check back this often
 const POLL_MS = 3000;
@@ -13,7 +13,7 @@ type Result = {
   error: Error | null;
 };
 
-// Loads the AI fixes for a PR's comments, and keeps reloading while one is being made.
+// Loads the AI fixes for a PR's comments and AI findings, and keeps reloading while one is being made.
 export function usePullFixes(url: string) {
   const [result, setResult] = useState<Result | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -48,13 +48,13 @@ export function usePullFixes(url: string) {
     return () => clearTimeout(timer);
   }, [running, current]);
 
-  // Both throw if the server refuses, so the thread can show why
+  // Both throw if the server refuses, so the comment or finding can show why
   const start = useCallback(
-    async (commentId: number): Promise<void> => {
+    async (request: FixRequest): Promise<void> => {
       await fetchJson(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ commentId }),
+        body: JSON.stringify(request),
       });
       setReloadCount((count) => count + 1);
     },
@@ -62,8 +62,8 @@ export function usePullFixes(url: string) {
   );
 
   const discard = useCallback(
-    async (commentId: number): Promise<void> => {
-      await fetchJson(`${url}/${commentId}`, { method: 'DELETE' });
+    async (target: string): Promise<void> => {
+      await fetchJson(`${url}/${encodeURIComponent(target)}`, { method: 'DELETE' });
       setReloadCount((count) => count + 1);
     },
     [url]

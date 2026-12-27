@@ -4,7 +4,7 @@ import { loadFixes } from '../../../services/fixes/fix_store';
 import { sendError } from '../send_error';
 import { readPullParams } from '../steps-controllers/read_pull_params';
 
-// Every AI fix made for a PR's comments
+// Every AI fix made for a PR's comments and AI review findings
 const listFixes = async (req: Request, res: Response) => {
   const key = readPullParams(req);
   if (!key) {
