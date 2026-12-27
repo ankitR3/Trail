@@ -62,14 +62,14 @@ enum fix_status {
   failed  = "failed"
 }
 
-// One "Fix with AI" run for one line comment on a PR. Running it again replaces the old result.
+// One "Fix with AI" run for one line comment on a PR, or for one problem the AI review found. Running it again replaces the old result.
 // diff is the AI's change on top of headSha. It only lives here: nothing is pushed to GitHub.
 model FixJob {
   id           Int         @id @default(autoincrement())
   owner        String
   repo         String
   number       Int
-  // GitHub's id of the thread's first comment. Text, because GitHub's ids are too big for Int.
+  // GitHub's id of the thread's first comment, or "finding-<id>" for a problem from the AI review.
   commentId    String
   headSha      String
   status       fix_status
@@ -83,4 +83,34 @@ model FixJob {
   updatedAt    temporal.UpdatedAt
 
   @@unique([owner, repo, number, commentId])
+}
+
+// Where an AI review is in its life: being made, done, or failed
+enum ai_review_status {
+  @@type("pg/text@1")
+  running = "running"
+  ready   = "ready"
+  failed  = "failed"
+}
+
+// The latest "Review with AI" of a PR: the problems the AI found in its changes.
+// Running it again replaces the old one. Nothing here is on GitHub.
+// findings is [{ id, path, line, severity, title, explanation }], where line is in the new version of the file.
+model AiReview {
+  id           Int               @id @default(autoincrement())
+  owner        String
+  repo         String
+  number       Int
+  headSha      String
+  status       ai_review_status
+  error        String?
+  findings     Json(storage: jsonb)
+  // What the review didn't cover, e.g. files left out because the PR is too big
+  notes        String?
+  aiModel      String
+  requestedBy  String
+  createdAt    DateTime          @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@unique([owner, repo, number])
 }

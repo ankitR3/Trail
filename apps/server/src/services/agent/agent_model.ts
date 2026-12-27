@@ -1,4 +1,4 @@
-// Talks to the model that writes fixes, over any OpenAI-compatible API (Modal, Ollama's /v1, …).
+// Talks to the model behind Fix with AI and Review with AI, over any OpenAI-compatible API (Modal, Ollama's /v1, …).
 // Settings come from the root .env.
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -29,8 +29,8 @@ function readConfig() {
   return { baseUrl, model, apiKey: process.env.FIX_AI_API_KEY };
 }
 
-// The model's name, or null when "Fix with AI" isn't set up in .env
-export function fixModelName(): string | null {
+// The model's name, or null when it isn't set up in .env
+export function agentModelName(): string | null {
   return readConfig()?.model ?? null;
 }
 
@@ -53,13 +53,13 @@ function readToolCallFromText(content: string, tools: ToolDefinition[]): ToolCal
 }
 
 // Sends the conversation so far and returns the model's next message
-export async function askFixModel(
+export async function askAgentModel(
   messages: ChatMessage[],
   tools: ToolDefinition[],
   signal: AbortSignal
 ): Promise<{ content: string; toolCalls: ToolCall[] }> {
   const config = readConfig();
-  if (!config) throw new Error('Fix with AI isn’t set up: add FIX_AI_BASE_URL and FIX_AI_MODEL to .env');
+  if (!config) throw new Error('The AI model isn’t set up: add FIX_AI_BASE_URL and FIX_AI_MODEL to .env');
 
   for (let attempt = 1; ; attempt++) {
     let failure: string;
@@ -76,7 +76,8 @@ export async function askFixModel(
           model: config.model,
           messages,
           tools,
-          tool_choice: 'auto',
+          // When only one tool is offered, the model has to call it
+          tool_choice: tools.length === 1 ? { type: 'function', function: { name: tools[0]!.function.name } } : 'auto',
           temperature: 0.2,
           max_tokens: MAX_ANSWER_TOKENS,
         }),

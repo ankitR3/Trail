@@ -139,10 +139,13 @@ export type SubmittedReview = {
 
 export type FixStatus = 'running' | 'ready' | 'failed';
 
-// An AI fix for one comment thread. It's only a suggestion in Trail: nothing is pushed to GitHub.
+// What to fix: a comment thread (its first comment's id), or a problem the AI review found
+export type FixRequest = { commentId: number } | { findingId: string };
+
+// An AI fix. It's only a suggestion in Trail: nothing is pushed to GitHub.
 export type Fix = {
-  // The thread's first comment
-  commentId: number;
+  // The comment's id, or "finding-<id>"
+  target: string;
   status: FixStatus;
   error: string | null;
   // What the AI says it changed
@@ -156,5 +159,35 @@ export type Fix = {
   progress: string | null;
   startedAt: string | null;
   // true when the PR got new commits after this fix was made
+  stale: boolean;
+};
+
+export type FindingSeverity = 'high' | 'medium' | 'low';
+
+// One problem the AI review found
+export type Finding = {
+  id: string;
+  path: string;
+  // In the new version of the file
+  line: number;
+  severity: FindingSeverity;
+  title: string;
+  explanation: string;
+};
+
+// The AI's review of a PR. It only lives in Trail: nothing is posted to GitHub.
+export type AiReview = {
+  // 'none' = this PR hasn't been reviewed by the AI yet
+  status: 'none' | 'running' | 'ready' | 'failed';
+  error: string | null;
+  findings: Finding[];
+  // What the review didn't cover
+  notes: string | null;
+  aiModel: string | null;
+  headSha: string | null;
+  // While running: what the AI is doing right now, and when it started
+  progress: string | null;
+  startedAt: string | null;
+  // true when the PR got new commits after this review
   stale: boolean;
 };

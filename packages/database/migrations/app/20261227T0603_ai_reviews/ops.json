@@ -1,0 +1,99 @@
+[
+  {
+    "id": "table.AiReview",
+    "label": "Create table \"AiReview\"",
+    "summary": "Creates table \"AiReview\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AiReview"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AiReview\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AiReview\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AiReview\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AiReview\"",
+        "sql": "CREATE TABLE \"public\".\"AiReview\" (\n  \"aiModel\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"findings\" jsonb NOT NULL,\n  \"headSha\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"notes\" text,\n  \"number\" int4 NOT NULL,\n  \"owner\" text NOT NULL,\n  \"repo\" text NOT NULL,\n  \"requestedBy\" text NOT NULL,\n  \"status\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"AiReview_status_check_dd52f20f\" CHECK (\"status\" IN ('running', 'ready', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AiReview\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AiReview\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AiReview\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.AiReview.AiReview_owner_repo_number_key",
+    "label": "Add unique constraint on \"AiReview\" (owner, repo, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "AiReview_owner_repo_number_key",
+        "table": "AiReview"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AiReview_owner_repo_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AiReview_owner_repo_number_key",
+          "public",
+          "\"public\".\"AiReview\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AiReview_owner_repo_number_key\" on \"AiReview\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"AiReview_owner_repo_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"AiReview\" ADD CONSTRAINT \"AiReview_owner_repo_number_key\" UNIQUE (\"owner\", \"repo\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"AiReview_owner_repo_number_key\" exists on (owner, repo, number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "AiReview_owner_repo_number_key",
+          "public",
+          "\"public\".\"AiReview\"",
+          "u",
+          "[\"owner\",\"repo\",\"number\"]"
+        ]
+      }
+    ]
+  }
+]
