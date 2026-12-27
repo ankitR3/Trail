@@ -11,7 +11,8 @@ const FINISH_TOOL = tool(
 
 // The comment to fix, with what the reviewer was looking at
 export type FixRequest = {
-  prTitle: string;
+  // null when it's about the repo itself, not a pull request
+  prTitle: string | null;
   path: string;
   // null when the commented line is no longer in the PR's diff
   line: number | null;
@@ -24,7 +25,7 @@ export type FixRequest = {
 
 export type FixResult = { summary: string; diff: string };
 
-const SYSTEM_PROMPT = `You fix code review comments. You work in a sandbox holding a copy of a pull request's code, using the tools you are given.
+const SYSTEM_PROMPT = `You fix code review comments. You work in a sandbox holding a copy of the code, using the tools you are given.
 
 How to work:
 - Read the code around the comment before changing it, and search for other places the change affects.
@@ -42,7 +43,7 @@ function describeRequest(request: FixRequest, dependencies: string): string {
   const thread = request.thread.map(({ author, body }) => `${author}: ${body}`).join('\n\n');
 
   return [
-    `Pull request: ${request.prTitle}`,
+    request.prTitle === null ? null : `Pull request: ${request.prTitle}`,
     `Comment on: ${where}${side}`,
     request.diffHunk ? `The diff at that place:\n${request.diffHunk}` : null,
     `The comment thread:\n${thread}`,

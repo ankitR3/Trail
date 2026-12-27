@@ -3,7 +3,7 @@ import type { GithubPull } from '../../../types/github';
 import { agentModelName } from '../../../services/agent/agent_model';
 import { isSandboxConfigured } from '../../../services/agent/sandbox';
 import { loadAiReview } from '../../../services/ai_review/ai_review_store';
-import { findingTarget, startFix as queueFix } from '../../../services/fixes/fix_store';
+import { findingRequest, findingTarget, startFix as queueFix } from '../../../services/fixes/fix_store';
 import type { FixRequest } from '../../../services/fixes/run_fix';
 import { fetchPull, fetchReviewComments } from '../../../services/github';
 import type { PullKey } from '../../../services/steps/review_store';
@@ -49,17 +49,7 @@ async function readFinding(key: PullKey, pull: GithubPull, findingId: string): P
   const finding = findings.find(({ id }) => id === findingId);
   if (!finding) return null;
 
-  return {
-    target: findingTarget(finding.id),
-    request: {
-      prTitle: pull.title,
-      path: finding.path,
-      line: finding.line,
-      side: 'RIGHT',
-      diffHunk: null,
-      thread: [{ author: 'Trail AI review', body: `${finding.title}\n${finding.explanation}` }],
-    },
-  };
+  return { target: findingTarget(finding.id), request: findingRequest(finding, pull.title) };
 }
 
 // Start fixing one comment or finding with the AI. Answers right away; the web app then polls GET …/fixes.

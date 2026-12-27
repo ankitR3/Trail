@@ -175,7 +175,7 @@ export type Finding = {
   explanation: string;
 };
 
-// The AI's review of a PR. It only lives in Trail: nothing is posted to GitHub.
+// The AI's review of a PR, or its scan of a whole repo. It only lives in Trail: nothing is posted to GitHub.
 export type AiReview = {
   // 'none' = this PR hasn't been reviewed by the AI yet
   status: 'none' | 'running' | 'ready' | 'failed';
@@ -185,9 +185,11 @@ export type AiReview = {
   notes: string | null;
   aiModel: string | null;
   headSha: string | null;
+  // Only for a scan of the whole repo: the branch it read
+  branch: string | null;
   // While running: what the AI is doing right now, and when it started
   progress: string | null;
   startedAt: string | null;
-  // true when the PR got new commits after this review
+  // true when the PR (or the scanned branch) got new commits since
   stale: boolean;
 };
