@@ -23,6 +23,13 @@ export type GithubRepo = {
   private: boolean;
   language: string | null;
   updated_at: string;
+  default_branch: string;
+};
+
+export type GithubBranch = {
+  name: string;
+  // Its latest commit
+  commit: { sha: string };
 };
 
 export type GithubPull = {

@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { api_routes } from '@/src/backend/api/api_routes';
 import { usePullFixes } from '@/src/hooks/usePullFixes';
 import type { Fix, FixRequest } from '@/src/types/api';
 
@@ -56,16 +55,15 @@ export function useFix(target: string, request: FixRequest): Fixing {
 }
 
 type PullFixesProps = {
-  owner: string;
-  repo: string;
-  number: number;
+  // Where this PR's (or repo scan's) fixes live on the server
+  url: string;
   canStart: boolean;
   children: ReactNode;
 };
 
-// Loads a PR's AI fixes once and shares them with every comment thread and AI finding below
-export default function PullFixes({ owner, repo, number, canStart, children }: PullFixesProps) {
-  const { fixes, error, start, discard } = usePullFixes(api_routes.repos.fixes(owner, repo, number));
+// Loads the AI fixes of a PR or repo scan once and shares them with every comment thread and AI finding below
+export default function PullFixes({ url, canStart, children }: PullFixesProps) {
+  const { fixes, error, start, discard } = usePullFixes(url);
 
   const value = useMemo(() => {
     const byTarget = new Map(fixes.map((fix) => [fix.target, fix]));

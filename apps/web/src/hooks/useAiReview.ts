@@ -13,7 +13,7 @@ type Result = {
   error: Error | null;
 };
 
-// Loads the AI's review of a PR, and keeps reloading while it's being made.
+// Loads the AI's review of a PR (or its scan of a repo), and keeps reloading while it's being made.
 export function useAiReview(url: string) {
   const [result, setResult] = useState<Result | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -50,10 +50,13 @@ export function useAiReview(url: string) {
   }, [running, current]);
 
   // Every action answers with the review as it is afterwards
-  async function send(actionUrl: string, method: 'POST' | 'DELETE') {
+  async function send(actionUrl: string, method: 'POST' | 'DELETE', body?: object) {
     setBusy(true);
     try {
-      const review = await fetchJson<AiReview>(actionUrl, { method });
+      const review = await fetchJson<AiReview>(actionUrl, {
+        method,
+        ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      });
       setResult({ url, review, error: null });
     } catch (error) {
       setResult({ url, review: current?.review ?? null, error: error as Error });
@@ -68,7 +71,7 @@ export function useAiReview(url: string) {
     loading: current === null,
     // A start, discard or dismiss request is on its way
     busy,
-    start: () => send(url, 'POST'),
+    start: (body?: object) => send(url, 'POST', body),
     discard: () => send(url, 'DELETE'),
     dismiss: (findingId: string) => send(`${url}/findings/${encodeURIComponent(findingId)}`, 'DELETE'),
   };

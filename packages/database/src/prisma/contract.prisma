@@ -95,6 +95,7 @@ enum ai_review_status {
 
 // The latest "Review with AI" of a PR: the problems the AI found in its changes.
 // Running it again replaces the old one. Nothing here is on GitHub.
+// A scan of the whole repo is stored here too, as number 0 (GitHub's PR numbers start at 1).
 // findings is [{ id, path, line, severity, title, explanation }], where line is in the new version of the file.
 model AiReview {
   id           Int               @id @default(autoincrement())
@@ -102,6 +103,8 @@ model AiReview {
   repo         String
   number       Int
   headSha      String
+  // Only for a scan of the whole repo: the branch it read
+  branch       String?
   status       ai_review_status
   error        String?
   findings     Json(storage: jsonb)

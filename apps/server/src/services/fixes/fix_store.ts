@@ -1,14 +1,27 @@
 import { db } from '../../db';
-import { fetchPullTarball } from '../github';
+import type { Finding } from '../ai_review/find_problems';
+import { fetchTarball } from '../github';
 import { getAccessToken } from '../github_tokens';
 import type { PullKey } from '../steps/review_store';
 import { runFix, type FixRequest } from './run_fix';
 
-// What a fix is for: a GitHub comment's id, or "finding-<id>" for a problem from the AI review
+// What a fix is for: a GitHub comment's id, or "finding-<id>" for a problem from the AI review or repo scan
 export type FixKey = PullKey & { target: string };
 
 export function findingTarget(findingId: string): string {
   return `finding-${findingId}`;
+}
+
+// What to fix for a problem the AI found. prTitle is null for a scan of the whole repo.
+export function findingRequest(finding: Finding, prTitle: string | null): FixRequest {
+  return {
+    prTitle,
+    path: finding.path,
+    line: finding.line,
+    side: 'RIGHT',
+    diffHunk: null,
+    thread: [{ author: 'Trail AI review', body: `${finding.title}\n${finding.explanation}` }],
+  };
 }
 
 export type FixView = {
@@ -153,7 +166,7 @@ async function runJob(job: FixJob): Promise<void> {
     const requester = await db.orm.public.User.where({ id: user.id }).first();
     if (!requester) throw new Error('The user who asked for this fix no longer exists.');
     const token = await getAccessToken(requester);
-    const tarball = await fetchPullTarball(token, key.owner, key.repo, headSha);
+    const tarball = await fetchTarball(token, key.owner, key.repo, headSha);
 
     const { summary, diff } = await runFix(request, tarball, signal, onProgress);
     await db.orm.public.FixJob.where({ id: job.id }).update({ status: 'ready', summary, diff });
