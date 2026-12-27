@@ -53,3 +53,34 @@ model Step {
   @@unique([pullRequestId, order])
   @@index([pullRequestId])
 }
+
+// Where an AI fix is in its life: being made (or waiting its turn), ready to look at, or failed
+enum fix_status {
+  @@type("pg/text@1")
+  running = "running"
+  ready   = "ready"
+  failed  = "failed"
+}
+
+// One "Fix with AI" run for one line comment on a PR. Running it again replaces the old result.
+// diff is the AI's change on top of headSha. It only lives here: nothing is pushed to GitHub.
+model FixJob {
+  id           Int         @id @default(autoincrement())
+  owner        String
+  repo         String
+  number       Int
+  // GitHub's id of the thread's first comment. Text, because GitHub's ids are too big for Int.
+  commentId    String
+  headSha      String
+  status       fix_status
+  error        String?
+  summary      String?
+  diff         String?
+  aiModel      String
+  // GitHub login of whoever clicked "Fix with AI"
+  requestedBy  String
+  createdAt    DateTime    @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@unique([owner, repo, number, commentId])
+}

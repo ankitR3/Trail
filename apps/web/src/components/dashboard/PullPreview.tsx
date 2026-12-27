@@ -1,5 +1,6 @@
 import Avatar from '@/src/components/dashboard/Avatar';
 import PullComments from '@/src/components/comments/PullComments';
+import PullFixes from '@/src/components/fixes/PullFixes';
 import FinishReview from '@/src/components/review/FinishReview';
 import ChangedFiles from '@/src/components/diff/ChangedFiles';
 import ReviewSteps from '@/src/components/steps/ReviewSteps';
@@ -93,16 +94,19 @@ export default function PullPreview({ repoFullName, pull, loading, error, viewer
           number={pull.number}
           headSha={pull.headSha}
         >
-          {/* Finish review — the verdict and the draft comments go to GitHub together. Closed PRs can't be reviewed. */}
-          {pull.state === 'open' && <FinishReview isAuthor={isAuthor} />}
+          {/* AI fixes for the comments. Closed PRs can't get new ones. */}
+          <PullFixes owner={owner} repo={repo} number={pull.number} canStart={pull.state === 'open'}>
+            {/* Finish review — the verdict and the draft comments go to GitHub together. Closed PRs can't be reviewed. */}
+            {pull.state === 'open' && <FinishReview isAuthor={isAuthor} />}
 
-          {/* Review steps — the AI splits the PR into small ordered steps.
-              key resets its state when you switch to another PR. */}
-          <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />
+            {/* Review steps — the AI splits the PR into small ordered steps.
+                key resets its state when you switch to another PR. */}
+            <ReviewSteps key={`${repoFullName}#${pull.number}`} owner={owner} repo={repo} number={pull.number} diff={pull.diff} />
 
-          {/* Changed files — click a file to see its code changes.
-              key resets which files are open when you switch to another PR. */}
-          <ChangedFiles key={pull.number} diff={pull.diff} />
+            {/* Changed files — click a file to see its code changes.
+                key resets which files are open when you switch to another PR. */}
+            <ChangedFiles key={pull.number} diff={pull.diff} />
+          </PullFixes>
         </PullComments>
       ) : (
         <ChangedFiles key={pull.number} diff={pull.diff} />
