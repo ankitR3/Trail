@@ -1,7 +1,7 @@
 import SignUpButton from '@/src/components/auth/SignUpButton';
 import ReviewPreview from '@/src/components/landing/ReviewPreview';
 
-export default function Hero() {
+export default function Hero({ loginFailed }: { loginFailed: boolean }) {
   return (
     <section className='relative isolate overflow-hidden'>
       {/* Background: faint grid fading out, plus a soft glow behind the headline */}
@@ -27,6 +27,11 @@ export default function Hero() {
         </p>
 
         <div className='mt-10 flex flex-col items-center gap-3'>
+          {loginFailed && (
+            <p role='alert' className='rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2 text-sm text-red-300'>
+              GitHub login didn’t work. Please try again.
+            </p>
+          )}
           <SignUpButton size='lg' />
           <p className='text-xs text-zinc-500'>Uses your GitHub account · No new password</p>
         </div>
