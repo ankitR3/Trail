@@ -29,6 +29,11 @@ export function usePullCommentsContext(): PullCommentsValue | null {
   return useContext(PullCommentsContext);
 }
 
+// Hides the PR's comments from the diffs inside, for a diff that isn't the PR's own (an AI fix)
+export function WithoutPullComments({ children }: { children: ReactNode }) {
+  return <PullCommentsContext.Provider value={null}>{children}</PullCommentsContext.Provider>;
+}
+
 type PullCommentsProps = {
   owner: string;
   repo: string;

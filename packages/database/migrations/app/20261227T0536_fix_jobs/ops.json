@@ -1,0 +1,99 @@
+[
+  {
+    "id": "table.FixJob",
+    "label": "Create table \"FixJob\"",
+    "summary": "Creates table \"FixJob\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "FixJob"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"FixJob\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FixJob\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"FixJob\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"FixJob\"",
+        "sql": "CREATE TABLE \"public\".\"FixJob\" (\n  \"aiModel\" text NOT NULL,\n  \"commentId\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"diff\" text,\n  \"error\" text,\n  \"headSha\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"number\" int4 NOT NULL,\n  \"owner\" text NOT NULL,\n  \"repo\" text NOT NULL,\n  \"requestedBy\" text NOT NULL,\n  \"status\" text NOT NULL,\n  \"summary\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"FixJob_status_check_dd52f20f\" CHECK (\"status\" IN ('running', 'ready', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"FixJob\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"FixJob\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"FixJob\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.FixJob.FixJob_owner_repo_number_commentId_key",
+    "label": "Add unique constraint on \"FixJob\" (owner, repo, number, commentId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "FixJob_owner_repo_number_commentId_key",
+        "table": "FixJob"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FixJob_owner_repo_number_commentId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FixJob_owner_repo_number_commentId_key",
+          "public",
+          "\"public\".\"FixJob\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FixJob_owner_repo_number_commentId_key\" on \"FixJob\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"FixJob_owner_repo_number_commentId_key\"",
+        "sql": "ALTER TABLE \"public\".\"FixJob\" ADD CONSTRAINT \"FixJob_owner_repo_number_commentId_key\" UNIQUE (\"owner\", \"repo\", \"number\", \"commentId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"FixJob_owner_repo_number_commentId_key\" exists on (owner, repo, number, commentId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "FixJob_owner_repo_number_commentId_key",
+          "public",
+          "\"public\".\"FixJob\"",
+          "u",
+          "[\"owner\",\"repo\",\"number\",\"commentId\"]"
+        ]
+      }
+    ]
+  }
+]

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ff86a421174486e83c15219c8c1efb85ccd27437304b2422c2168c6711517437'>;
+  StorageHashBase<'9975a942271fdccc1f0a957c200254d152543af9cf142f2c12ca991ed41ac98f'>;
 export type ExecutionHash =
-  ExecutionHashBase<'869133ed0e27cb193304f78ab07185136a0a832b8afbb5aa3fc38bc25c61a835'>;
+  ExecutionHashBase<'e65321c44e7666b489d5412cb6291e726b1053543533d1cb0b449ca45f4aacda'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -273,6 +273,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly FixJob: {
+        readonly status: {
+          readonly output: 'running' | 'ready' | 'failed';
+          readonly input: 'running' | 'ready' | 'failed';
+        };
+      };
       readonly PullRequest: {
         readonly status: {
           readonly output: 'generating' | 'ready' | 'failed';
@@ -300,6 +306,12 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly FixJob: {
+      readonly status: {
+        readonly output: 'running' | 'ready' | 'failed';
+        readonly input: 'running' | 'ready' | 'failed';
+      };
+    };
     readonly PullRequest: {
       readonly status: {
         readonly output: 'generating' | 'ready' | 'failed';
@@ -324,6 +336,23 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_FixJob = {
+    aiModel: FieldOutputTypes['public']['FixJob']['aiModel'];
+    commentId: FieldOutputTypes['public']['FixJob']['commentId'];
+    createdAt: FieldOutputTypes['public']['FixJob']['createdAt'];
+    diff: FieldOutputTypes['public']['FixJob']['diff'];
+    error: FieldOutputTypes['public']['FixJob']['error'];
+    headSha: FieldOutputTypes['public']['FixJob']['headSha'];
+    id: FieldOutputTypes['public']['FixJob']['id'];
+    number: FieldOutputTypes['public']['FixJob']['number'];
+    owner: FieldOutputTypes['public']['FixJob']['owner'];
+    repo: FieldOutputTypes['public']['FixJob']['repo'];
+    requestedBy: FieldOutputTypes['public']['FixJob']['requestedBy'];
+    status: FieldOutputTypes['public']['FixJob']['status'];
+    summary: FieldOutputTypes['public']['FixJob']['summary'];
+    updatedAt: FieldOutputTypes['public']['FixJob']['updatedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_PullRequest = {
     aiModel: FieldOutputTypes['public']['PullRequest']['aiModel'];
     createdAt: FieldOutputTypes['public']['PullRequest']['createdAt'];
@@ -365,6 +394,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    FixJob: Models.public_FixJob;
     PullRequest: Models.public_PullRequest;
     Step: Models.public_Step;
     User: Models.public_User;
@@ -389,6 +419,107 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly FixJob: {
+              columns: {
+                readonly aiModel: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly commentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly diff: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly headSha: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly owner: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly repo: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requestedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly summary: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['owner', 'repo', 'number', 'commentId'] },
+              ];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly PullRequest: {
               columns: {
                 readonly aiModel: {
@@ -613,6 +744,10 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
+            readonly fix_status: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['running', 'ready', 'failed'];
+            };
             readonly review_status: {
               readonly kind: 'valueSet';
               readonly values: readonly ['generating', 'ready', 'failed'];
@@ -628,6 +763,7 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly FixJob: { readonly namespace: 'public' & NamespaceId; readonly model: 'FixJob' };
     readonly PullRequest: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PullRequest';
@@ -639,6 +775,95 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly FixJob: {
+            readonly fields: {
+              readonly aiModel: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly commentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly diff: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly headSha: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly number: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly owner: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly repo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestedBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly summary: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'FixJob';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly aiModel: { readonly column: 'aiModel' };
+                readonly commentId: { readonly column: 'commentId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly diff: { readonly column: 'diff' };
+                readonly error: { readonly column: 'error' };
+                readonly headSha: { readonly column: 'headSha' };
+                readonly id: { readonly column: 'id' };
+                readonly number: { readonly column: 'number' };
+                readonly owner: { readonly column: 'owner' };
+                readonly repo: { readonly column: 'repo' };
+                readonly requestedBy: { readonly column: 'requestedBy' };
+                readonly status: { readonly column: 'status' };
+                readonly summary: { readonly column: 'summary' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly PullRequest: {
             readonly fields: {
               readonly aiModel: {
@@ -846,6 +1071,14 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
+          readonly fix_status: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'running'; readonly value: 'running' },
+              { readonly name: 'ready'; readonly value: 'ready' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+            ];
+          };
           readonly review_status: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -856,6 +1089,11 @@ type ContractBase = Omit<
           };
         };
         readonly enumMemberTypes?: {
+          readonly fix_status: readonly [
+            { readonly name: 'running'; readonly value: 'running' },
+            { readonly name: 'ready'; readonly value: 'ready' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+          ];
           readonly review_status: readonly [
             { readonly name: 'generating'; readonly value: 'generating' },
             { readonly name: 'ready'; readonly value: 'ready' },
@@ -892,6 +1130,35 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'FixJob';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'FixJob';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';
