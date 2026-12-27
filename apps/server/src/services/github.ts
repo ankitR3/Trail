@@ -63,6 +63,26 @@ export async function fetchPull(accessToken: string, owner: string, repo: string
   return (await response.json()) as GithubPull;
 }
 
+// GitHub hands out at most 100 PRs per page; stop after this many pages
+const MAX_PULL_PAGES = 10;
+
+// Every open PR in the repo, newest first
+export async function fetchOpenPulls(accessToken: string, owner: string, repo: string): Promise<GithubPull[]> {
+  const pulls: GithubPull[] = [];
+
+  for (let page = 1; page <= MAX_PULL_PAGES; page++) {
+    const response = await githubFetch(
+      `https://api.github.com/repos/${owner}/${repo}/pulls?state=open&per_page=100&page=${page}`,
+      accessToken
+    );
+    const batch = (await response.json()) as GithubPull[];
+    pulls.push(...batch);
+    if (batch.length < 100) break;
+  }
+
+  return pulls;
+}
+
 export async function fetchRepo(accessToken: string, owner: string, repo: string): Promise<GithubRepo> {
   const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}`, accessToken);
   return (await response.json()) as GithubRepo;
