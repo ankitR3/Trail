@@ -1,8 +1,8 @@
 import { db } from '../../db';
 import { discardFix, findingTarget } from '../fixes/fix_store';
-import { fetchPullTarball } from '../github';
+import { fetchTarball } from '../github';
 import type { PullKey } from '../steps/review_store';
-import { runReview, SEVERITIES, type Finding, type ReviewInput } from './run_review';
+import { SEVERITIES, type Finding, type ReviewResult } from './find_problems';
 
 export type AiReviewView = {
   status: 'none' | 'running' | 'ready' | 'failed';
@@ -11,6 +11,8 @@ export type AiReviewView = {
   notes: string | null;
   aiModel: string | null;
   headSha: string | null;
+  // Only for a scan of the whole repo: the branch it read
+  branch: string | null;
   // While running: what the AI is doing right now, and when it started
   progress: string | null;
   startedAt: string | null;
@@ -19,12 +21,19 @@ export type AiReviewView = {
 export type NewAiReview = {
   key: PullKey;
   headSha: string;
+  branch: string | null;
   aiModel: string;
   user: { login: string; accessToken: string };
-  input: ReviewInput;
+  // Does the work, given the repo's code at headSha
+  run: (tarball: Uint8Array, signal: AbortSignal, onProgress: (message: string) => void) => Promise<ReviewResult>;
 };
 
 type ReviewJob = { progress: string; controller: AbortController };
+
+// A scan of the whole repo is stored like a review of PR 0: GitHub's PR numbers start at 1
+export function repoScanKey(owner: string, repo: string): PullKey {
+  return { owner, repo, number: 0 };
+}
 
 // Give up on a review after this long
 const MAX_REVIEW_MS = 25 * 60 * 1000;
@@ -38,7 +47,7 @@ function columns(key: PullKey) {
   return { owner: key.owner.toLowerCase(), repo: key.repo.toLowerCase(), number: key.number };
 }
 
-// The latest AI review of a PR, or status 'none'
+// The latest AI review of a PR (or scan of a repo), or status 'none'
 export async function loadAiReview(key: PullKey): Promise<AiReviewView> {
   const record = await db.orm.public.AiReview.where(columns(key)).first();
   if (!record) {
@@ -49,6 +58,7 @@ export async function loadAiReview(key: PullKey): Promise<AiReviewView> {
       notes: null,
       aiModel: null,
       headSha: null,
+      branch: null,
       progress: null,
       startedAt: null,
     };
@@ -63,6 +73,7 @@ export async function loadAiReview(key: PullKey): Promise<AiReviewView> {
     notes: record.notes,
     aiModel: record.aiModel,
     headSha: record.headSha,
+    branch: record.branch,
     progress: job?.progress ?? null,
     startedAt: job ? record.updatedAt.toISOString() : null,
   };
@@ -77,6 +88,7 @@ export async function startAiReview(review: NewAiReview): Promise<boolean> {
 
   const fields = {
     headSha: review.headSha,
+    branch: review.branch,
     status: 'running' as const,
     error: null,
     findings: [],
@@ -128,7 +140,7 @@ async function discardFindingFixes(key: PullKey, findings: Finding[]): Promise<v
   for (const finding of findings) await discardFix({ ...key, target: findingTarget(finding.id) });
 }
 
-async function runJob(id: number, job: ReviewJob, { key, headSha, user, input }: NewAiReview): Promise<void> {
+async function runJob(id: number, job: ReviewJob, { key, headSha, user, run }: NewAiReview): Promise<void> {
   const signal = AbortSignal.any([job.controller.signal, AbortSignal.timeout(MAX_REVIEW_MS)]);
   const onProgress = (message: string) => {
     job.progress = message;
@@ -136,8 +148,8 @@ async function runJob(id: number, job: ReviewJob, { key, headSha, user, input }:
 
   try {
     onProgress('Downloading the code…');
-    const tarball = await fetchPullTarball(user.accessToken, key.owner, key.repo, headSha);
-    const { findings, notes } = await runReview(input, tarball, signal, onProgress);
+    const tarball = await fetchTarball(user.accessToken, key.owner, key.repo, headSha);
+    const { findings, notes } = await run(tarball, signal, onProgress);
     await db.orm.public.AiReview.where({ id }).update({ status: 'ready', findings, notes });
   } catch (error) {
     if (job.controller.signal.aborted) return;

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f27b447203d080bca6bf139651b0a7355255e10f4e6f62c925e45b205a468bcd'>;
+  StorageHashBase<'3a9f398398cab392d2d7a7cdcf1d156058ca35be388f60b9f2a9d1ee6c2b47f6'>;
 export type ExecutionHash =
   ExecutionHashBase<'3852e9a33a1169de3aa9a0d2564fdf838cf6efbefd777861943983aa425a9906'>;
 export type ProfileHash =
@@ -350,6 +350,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 export namespace Models {
   export type public_AiReview = {
     aiModel: FieldOutputTypes['public']['AiReview']['aiModel'];
+    branch: FieldOutputTypes['public']['AiReview']['branch'];
     createdAt: FieldOutputTypes['public']['AiReview']['createdAt'];
     error: FieldOutputTypes['public']['AiReview']['error'];
     findings: FieldOutputTypes['public']['AiReview']['findings'];
@@ -454,6 +455,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly branch: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly createdAt: {
@@ -908,6 +915,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly branch: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -971,6 +982,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly aiModel: { readonly column: 'aiModel' };
+                readonly branch: { readonly column: 'branch' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly error: { readonly column: 'error' };
                 readonly findings: { readonly column: 'findings' };

@@ -91,6 +91,13 @@
                   "kind": "scalar"
                 }
               },
+              "branch": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -193,6 +200,9 @@
               "fields": {
                 "aiModel": {
                   "column": "aiModel"
+                },
+                "branch": {
+                  "column": "branch"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -768,6 +778,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "branch": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1286,7 +1301,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f27b447203d080bca6bf139651b0a7355255e10f4e6f62c925e45b205a468bcd"
+    "storageHash": "3a9f398398cab392d2d7a7cdcf1d156058ca35be388f60b9f2a9d1ee6c2b47f6"
   },
   "execution": {
     "executionHash": "3852e9a33a1169de3aa9a0d2564fdf838cf6efbefd777861943983aa425a9906",

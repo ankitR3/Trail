@@ -1,4 +1,4 @@
-import type { GithubPull, GithubReview, GithubReviewComment } from '../types/github';
+import type { GithubBranch, GithubPull, GithubRepo, GithubReview, GithubReviewComment } from '../types/github';
 
 export const LOGIN_EXPIRED_MESSAGE = 'Your GitHub login has expired. Please log in again.';
 
@@ -63,6 +63,23 @@ export async function fetchPull(accessToken: string, owner: string, repo: string
   return (await response.json()) as GithubPull;
 }
 
+export async function fetchRepo(accessToken: string, owner: string, repo: string): Promise<GithubRepo> {
+  const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}`, accessToken);
+  return (await response.json()) as GithubRepo;
+}
+
+// The repo's branches, at most 100 of them
+export async function fetchBranches(accessToken: string, owner: string, repo: string): Promise<GithubBranch[]> {
+  const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/branches?per_page=100`, accessToken);
+  return (await response.json()) as GithubBranch[];
+}
+
+export async function fetchBranch(accessToken: string, owner: string, repo: string, branch: string): Promise<GithubBranch> {
+  const url = `https://api.github.com/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}`;
+  const response = await githubFetch(url, accessToken);
+  return (await response.json()) as GithubBranch;
+}
+
 // The PR's changes as one unified diff (the same text `git diff` prints)
 export async function fetchPullDiff(accessToken: string, owner: string, repo: string, number: number): Promise<string> {
   const response = await githubFetch(
@@ -74,7 +91,7 @@ export async function fetchPullDiff(accessToken: string, owner: string, repo: st
 }
 
 // The whole repo at one commit, as a .tar.gz
-export async function fetchPullTarball(accessToken: string, owner: string, repo: string, sha: string): Promise<Uint8Array> {
+export async function fetchTarball(accessToken: string, owner: string, repo: string, sha: string): Promise<Uint8Array> {
   const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/tarball/${sha}`, accessToken);
   return new Uint8Array(await response.arrayBuffer());
 }

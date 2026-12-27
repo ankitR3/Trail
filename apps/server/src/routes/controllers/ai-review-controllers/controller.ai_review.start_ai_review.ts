@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { agentModelName } from '../../../services/agent/agent_model';
 import { isSandboxConfigured } from '../../../services/agent/sandbox';
 import { loadAiReview, startAiReview as startReview } from '../../../services/ai_review/ai_review_store';
+import { runReview } from '../../../services/ai_review/run_review';
 import { fetchPull, fetchPullDiff } from '../../../services/github';
 import { sendError } from '../send_error';
 import { readPullParams } from '../steps-controllers/read_pull_params';
@@ -32,9 +33,11 @@ const startAiReview = async (req: Request, res: Response) => {
     const started = await startReview({
       key,
       headSha: pull.head.sha,
+      branch: null,
       aiModel,
       user: { login, accessToken },
-      input: { prTitle: pull.title, prDescription: pull.body, diff },
+      run: (tarball, signal, onProgress) =>
+        runReview({ prTitle: pull.title, prDescription: pull.body, diff }, tarball, signal, onProgress),
     });
     res.status(started ? 202 : 200).json({ ...(await loadAiReview(key)), stale: false });
   } catch (error) {

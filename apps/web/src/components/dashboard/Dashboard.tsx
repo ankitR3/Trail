@@ -9,10 +9,12 @@ import DashboardTopBar from '@/src/components/dashboard/DashboardTopBar';
 import DashboardLoading from '@/src/components/dashboard/DashboardLoading';
 import PullList from '@/src/components/dashboard/PullList';
 import PullPreview from '@/src/components/dashboard/PullPreview';
+import RepoScan from '@/src/components/scan/RepoScan';
 import type { PullDetail, PullSummary, Repo, User } from '@/src/types/api';
 
 // Split view: open PRs on the left, the selected PR's preview on the right.
 // The selected repo and PR live in the URL (?repo=owner/name&pr=12) so a refresh keeps them.
+// ?view=scan shows the bug scan of the whole repo instead of a PR.
 export default function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,9 +32,11 @@ export default function Dashboard() {
   const pulls = useApi<PullSummary[]>(
     selectedRepo ? api_routes.repos.pulls(selectedRepo.owner, selectedRepo.name) : null
   );
+  const scanning = searchParams.get('view') === 'scan';
   const prParam = Number(searchParams.get('pr'));
-  const selectedPull =
-    pulls.data?.find((pull) => pull.number === prParam) ?? pulls.data?.[0] ?? null;
+  const selectedPull = scanning
+    ? null
+    : (pulls.data?.find((pull) => pull.number === prParam) ?? pulls.data?.[0] ?? null);
 
   // 4. Full details (with diff) of the selected PR
   const pull = useApi<PullDetail>(
@@ -59,6 +63,11 @@ export default function Dashboard() {
     router.replace(`/dashboard?repo=${encodeURIComponent(selectedRepo.fullName)}&pr=${number}`);
   }
 
+  function openScan() {
+    if (!selectedRepo) return;
+    router.replace(`/dashboard?repo=${encodeURIComponent(selectedRepo.fullName)}&view=scan`);
+  }
+
   if (me.loading || loginExpired || !me.data) {
     return <DashboardLoading message={me.error && !loginExpired ? me.error.message : undefined} />;
   }
@@ -74,6 +83,20 @@ export default function Dashboard() {
 
       <main className='grid min-h-0 flex-1 md:grid-cols-[minmax(300px,380px)_1fr]'>
         <aside className='flex min-h-0 flex-col border-b border-white/[0.06] md:border-r md:border-b-0'>
+          {selectedRepo && (
+            <div className='border-b border-white/[0.06] p-2'>
+              <button
+                onClick={openScan}
+                aria-current={scanning}
+                className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+                  scanning ? 'bg-white/[0.07]' : 'hover:bg-white/[0.03]'
+                }`}
+              >
+                <p className={`text-sm ${scanning ? 'font-medium text-white' : 'text-zinc-200'}`}>Find bugs</p>
+                <p className='mt-0.5 text-xs text-zinc-500'>Scan the whole repo with AI</p>
+              </button>
+            </div>
+          )}
           <div className='flex items-center justify-between px-5 pt-4 pb-2'>
             <h2 className='text-xs font-medium tracking-wide text-zinc-500 uppercase'>Open pull requests</h2>
             {pulls.data && (
@@ -92,13 +115,17 @@ export default function Dashboard() {
         </aside>
 
         <section className='min-h-0 overflow-y-auto'>
-          <PullPreview
-            repoFullName={selectedRepo?.fullName ?? null}
-            pull={pull.data}
-            loading={pull.loading}
-            error={pull.error}
-            viewerLogin={me.data?.login ?? null}
-          />
+          {scanning && selectedRepo ? (
+            <RepoScan key={selectedRepo.fullName} owner={selectedRepo.owner} repo={selectedRepo.name} />
+          ) : (
+            <PullPreview
+              repoFullName={selectedRepo?.fullName ?? null}
+              pull={pull.data}
+              loading={pull.loading}
+              error={pull.error}
+              viewerLogin={me.data?.login ?? null}
+            />
+          )}
         </section>
       </main>
     </div>

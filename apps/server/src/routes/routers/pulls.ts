@@ -15,6 +15,14 @@ import getAiReview from '../controllers/ai-review-controllers/controller.ai_revi
 import startAiReview from '../controllers/ai-review-controllers/controller.ai_review.start_ai_review';
 import discardAiReview from '../controllers/ai-review-controllers/controller.ai_review.discard_ai_review';
 import dismissFinding from '../controllers/ai-review-controllers/controller.ai_review.dismiss_finding';
+import listBranches from '../controllers/repo-scan-controllers/controller.repo_scan.list_branches';
+import getScan from '../controllers/repo-scan-controllers/controller.repo_scan.get_scan';
+import startScan from '../controllers/repo-scan-controllers/controller.repo_scan.start_scan';
+import discardScan from '../controllers/repo-scan-controllers/controller.repo_scan.discard_scan';
+import dismissScanFinding from '../controllers/repo-scan-controllers/controller.repo_scan.dismiss_finding';
+import listScanFixes from '../controllers/repo-scan-controllers/controller.repo_scan.list_fixes';
+import startScanFix from '../controllers/repo-scan-controllers/controller.repo_scan.start_fix';
+import discardScanFix from '../controllers/repo-scan-controllers/controller.repo_scan.discard_fix';
 
 const router: RouterType = Router();
 
@@ -46,5 +54,15 @@ router.get('/repos/:owner/:repo/pulls/:number/ai-review', getAiReview);
 router.post('/repos/:owner/:repo/pulls/:number/ai-review', startAiReview);
 router.delete('/repos/:owner/:repo/pulls/:number/ai-review', discardAiReview);
 router.delete('/repos/:owner/:repo/pulls/:number/ai-review/findings/:findingId', dismissFinding);
+
+// Repo scan — looks for bugs in a whole branch, and fixes them on request. Nothing is pushed to GitHub.
+router.get('/repos/:owner/:repo/branches', listBranches);
+router.get('/repos/:owner/:repo/scan', getScan);
+router.post('/repos/:owner/:repo/scan', startScan);
+router.delete('/repos/:owner/:repo/scan', discardScan);
+router.delete('/repos/:owner/:repo/scan/findings/:findingId', dismissScanFinding);
+router.get('/repos/:owner/:repo/scan/fixes', listScanFixes);
+router.post('/repos/:owner/:repo/scan/fixes', startScanFix);
+router.delete('/repos/:owner/:repo/scan/fixes/:target', discardScanFix);
 
 export default router;
