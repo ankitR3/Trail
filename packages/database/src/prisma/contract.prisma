@@ -3,7 +3,8 @@
 model User {
   id              Int       @id @default(autoincrement())
   githubId        Int       @unique
-  login           String    @unique
+  // Not unique: GitHub names can be given up and taken by someone else, and githubId tells people apart
+  login           String
   name            String?
   avatar          String?
   accessToken     String

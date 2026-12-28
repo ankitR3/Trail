@@ -38,6 +38,8 @@ export type GithubPull = {
   title: string;
   body: string | null;
   state: string;
+  // GitHub calls a draft PR "open" too; only this tells them apart
+  draft: boolean;
   user: { login: string; avatar_url: string };
   base: { ref: string; repo: { id: number } };
   // repo is null when the fork the PR came from was deleted
