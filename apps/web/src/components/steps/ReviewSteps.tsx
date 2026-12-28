@@ -83,8 +83,8 @@ export default function ReviewSteps({ owner, repo, number, diff }: ReviewStepsPr
             {/* What the server is doing right now, updated every couple of seconds */}
             <p className='mt-1 font-mono text-xs text-sky-300/80'>{review?.progress ?? 'Starting…'}</p>
             <p className='mt-2 text-sm text-zinc-500'>
-              The AI ({review?.aiModel ?? 'local model'}) runs on your own computer, so big pull requests can take a
-              minute or two. You can leave this page.
+              {review?.aiModel ?? 'The AI'} is working on it. Big pull requests can take a minute or two. You can leave
+              this page.
             </p>
           </div>
         </div>

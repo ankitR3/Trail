@@ -3,7 +3,7 @@ import { getInstallationToken } from '../github_app';
 import { generateAndWait, loadReview, type PullKey } from '../steps/review_store';
 
 // Review steps to make because a PR was opened or got new commits.
-// The local AI handles one PR at a time, so jobs wait here and run in order.
+// Only used with a local AI (see the webhook controller), which handles one PR at a time, so jobs wait here and run in order.
 
 export type GenerationJob = { key: PullKey; installationId: number };
 
