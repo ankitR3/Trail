@@ -31,6 +31,7 @@ export type PullSummary = {
   number: number;
   title: string;
   state: string;
+  draft: boolean;
   author: PullAuthor;
   createdAt: string;
   updatedAt: string;

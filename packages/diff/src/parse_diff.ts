@@ -1,3 +1,5 @@
+import { readHeaderPath, unquotePath } from './file_paths';
+
 export type DiffLine = {
   kind: 'add' | 'remove' | 'context';
   text: string;
@@ -36,7 +38,7 @@ export function parseDiff(diff: string): DiffFile[] {
     // Start of a new file: "diff --git a/src/app.ts b/src/app.ts"
     if (line.startsWith('diff --git ')) {
       file = {
-        path: line.split(' b/').pop() ?? line,
+        path: readHeaderPath(line),
         oldPath: null,
         status: 'modified',
         binary: false,
@@ -57,8 +59,9 @@ export function parseDiff(diff: string): DiffFile[] {
       else if (line.startsWith('deleted file mode')) file.status = 'deleted';
       else if (line.startsWith('rename from ')) {
         file.status = 'renamed';
-        file.oldPath = line.slice('rename from '.length);
-      } else if (line.startsWith('Binary files')) file.binary = true;
+        file.oldPath = unquotePath(line.slice('rename from '.length));
+      } else if (line.startsWith('rename to ')) file.path = unquotePath(line.slice('rename to '.length));
+      else if (line.startsWith('Binary files')) file.binary = true;
     }
 
     // Start of a hunk: "@@ -12,7 +12,9 @@"

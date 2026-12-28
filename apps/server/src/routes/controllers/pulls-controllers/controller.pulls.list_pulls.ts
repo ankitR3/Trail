@@ -16,6 +16,7 @@ const listPulls = async (req: Request, res: Response) => {
       number: pr.number,
       title: pr.title,
       state: pr.state,
+      draft: pr.draft,
       author: {
         login: pr.user.login,
         avatar: pr.user.avatar_url,

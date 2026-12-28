@@ -63,7 +63,6 @@ export default function PullList({ pulls, loading, error, selectedNumber, onSele
     <ul className='flex flex-col gap-0.5 p-2'>
       {pulls.map((pull) => {
         const selected = pull.number === selectedNumber;
-        const draft = pull.state === 'draft';
 
         return (
           <li key={pull.id}>
@@ -74,7 +73,7 @@ export default function PullList({ pulls, loading, error, selectedNumber, onSele
                 selected ? 'bg-white/[0.07]' : 'hover:bg-white/[0.03]'
               }`}
             >
-              <PullIcon draft={draft} />
+              <PullIcon draft={pull.draft} />
               <div className='min-w-0 flex-1'>
                 <p className={`truncate text-sm ${selected ? 'font-medium text-white' : 'text-zinc-200'}`}>
                   {pull.title}
@@ -82,7 +81,7 @@ export default function PullList({ pulls, loading, error, selectedNumber, onSele
                 <div className='mt-1 flex items-center gap-1.5 text-xs text-zinc-500'>
                   <Avatar src={pull.author.avatar} login={pull.author.login} size='sm' />
                   <span className='truncate'>
-                    #{pull.number} · {pull.author.login} · {timeAgo(pull.updatedAt)}
+                    {pull.draft && 'Draft · '}#{pull.number} · {pull.author.login} · {timeAgo(pull.updatedAt)}
                   </span>
                 </div>
               </div>
