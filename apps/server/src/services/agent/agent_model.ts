@@ -1,4 +1,4 @@
-// Talks to the model behind Fix with AI and Review with AI, over any OpenAI-compatible API (Modal, Ollama's /v1, …).
+// Talks to the model behind Fix with AI, Review with AI and review steps, over any OpenAI-compatible API (Modal, Ollama's /v1, …).
 // Settings come from the root .env.
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };

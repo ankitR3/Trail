@@ -10,7 +10,7 @@ import {
   type HunkRef,
   type MoveMark,
 } from '@repo/diff';
-import { askOllama } from './ollama';
+import { askStepsModel, stepsCharBudget } from './steps_model';
 
 export type GeneratedStep = {
   title: string;
@@ -34,7 +34,6 @@ const GENERATED_FILES = [
 // That lets it group related changes across files and put foundations first.
 const KEY_LINES_PER_HUNK = 3; // changed lines shown per hunk
 const MAX_KEY_LINE_LENGTH = 80;
-const OVERVIEW_CHAR_BUDGET = 28_000; // ≈ 7–8K tokens; a PR bigger than this is split into several calls
 // A hunk counts as "moved code" when at least this share of its changed lines moved as-is
 const MOVED_HUNK_SHARE = 0.7;
 
@@ -80,7 +79,7 @@ type LabeledHunk = {
 // Called with a plain-English line about what the generator is doing right now
 export type OnProgress = (message: string) => void;
 
-// Splits a PR diff into ordered review steps using the local AI
+// Splits a PR diff into ordered review steps using the AI
 export async function generateSteps(diff: string, prTitle: string, onProgress: OnProgress = () => {}): Promise<GeneratedStep[]> {
   const files = parseDiff(diff);
   const reviewable = files.filter((file) => !isGenerated(file.path));
@@ -103,7 +102,7 @@ export async function generateSteps(diff: string, prTitle: string, onProgress: O
     const part = chunks.length > 1 ? `Part ${index + 1} of ${chunks.length}: ` : '';
     onProgress(`${part}AI is reading ${chunk.length} changes…`);
 
-    const answer = await askOllama(SYSTEM_PROMPT, buildPrompt(prTitle, chunk), STEPS_SCHEMA, (tokens) =>
+    const answer = await askStepsModel(SYSTEM_PROMPT, buildPrompt(prTitle, chunk), STEPS_SCHEMA, (tokens) =>
       onProgress(`${part}AI is writing the steps… ${tokens} tokens so far`)
     );
     steps.push(...readSteps(answer, chunk, used));
@@ -204,12 +203,13 @@ function describeMoves(path: string, lines: DiffLine[], moves: Map<string, MoveM
 
 // Groups hunk overviews into calls that each fit in the model's memory, keeping file order
 function chunkHunks(hunks: LabeledHunk[]): LabeledHunk[][] {
+  const budget = stepsCharBudget();
   const chunks: LabeledHunk[][] = [];
   let current: LabeledHunk[] = [];
   let size = 0;
 
   for (const hunk of hunks) {
-    if (current.length > 0 && size + hunk.overview.length > OVERVIEW_CHAR_BUDGET) {
+    if (current.length > 0 && size + hunk.overview.length > budget) {
       chunks.push(current);
       current = [];
       size = 0;

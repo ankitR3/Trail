@@ -1,7 +1,7 @@
 // Talks to Ollama, the local AI running on this machine (brew services start ollama).
-// Settings come from the root .env; the defaults match the model set up for Trail.
+// Only used when OLLAMA_MODEL is set in the root .env (see steps_model.ts).
 const OLLAMA_URL = process.env.OLLAMA_URL ?? 'http://localhost:11434';
-export const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? 'qwen2.5-coder:14b';
+export const OLLAMA_MODEL = process.env.OLLAMA_MODEL || null;
 
 // How many tokens the model may hold at once (prompt + answer).
 // More = bigger diffs per call, but more memory: ~12K fits a 14B model on a 16 GB Mac.
@@ -23,7 +23,13 @@ export type OnTokens = (count: number) => void;
 // Sends one prompt and returns the model's answer, parsed from JSON.
 // `schema` is a JSON Schema: Ollama forces the answer into that exact shape.
 // The answer is streamed so callers can show progress (onTokens).
-export async function askOllama(system: string, prompt: string, schema: object, onTokens?: OnTokens): Promise<unknown> {
+export async function askOllama(
+  model: string,
+  system: string,
+  prompt: string,
+  schema: object,
+  onTokens?: OnTokens
+): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(`${OLLAMA_URL}/api/chat`, {
@@ -31,7 +37,7 @@ export async function askOllama(system: string, prompt: string, schema: object, 
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       body: JSON.stringify({
-        model: OLLAMA_MODEL,
+        model,
         stream: true,
         format: schema,
         // temperature 0 = the same diff gives (nearly) the same steps every time
