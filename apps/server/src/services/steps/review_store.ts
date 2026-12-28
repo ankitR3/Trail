@@ -1,7 +1,7 @@
 import type { HunkRef } from '@repo/diff';
 import { db } from '../../db';
-import { OLLAMA_MODEL } from './ollama';
 import { generateSteps, type GeneratedStep } from './generate_steps';
+import { stepsModelName } from './steps_model';
 
 export type PullKey = { owner: string; repo: string; number: number };
 
@@ -113,7 +113,7 @@ export async function generateAndWait(key: PullKey, headSha: string, diff: strin
 
 // Saves the PR as "generating" for headSha and returns its id
 async function markGenerating(where: PullKey, headSha: string): Promise<number> {
-  const fields = { headSha, status: 'generating' as const, error: null, aiModel: OLLAMA_MODEL };
+  const fields = { headSha, status: 'generating' as const, error: null, aiModel: stepsModelName() };
   const record = await db.orm.public.PullRequest.upsert({
     create: { ...where, ...fields },
     update: fields,

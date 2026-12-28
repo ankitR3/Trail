@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { isGithubAppConfigured } from '../../../services/github_app';
+import { usesLocalModel } from '../../../services/steps/steps_model';
 import { enqueueGeneration } from '../../../services/webhooks/generation_queue';
 import { isValidSignature } from '../../../services/webhooks/verify_signature';
 
@@ -104,6 +105,12 @@ const githubWebhook = (req: Request, res: Response) => {
 
   if (!REVIEW_ACTIONS.has(pullEvent.action)) {
     res.json({ ignored: `Nothing to do for "${pullEvent.action}"` });
+    return;
+  }
+
+  // Every run on a cloud model costs money, so only a click in Trail starts one. A local model is free.
+  if (!usesLocalModel()) {
+    res.json({ ignored: 'Review steps are made when someone asks for them in Trail' });
     return;
   }
 
