@@ -1,0 +1,122 @@
+[
+  {
+    "id": "column.public.FixJob.pushedPr",
+    "label": "Add column \"pushedPr\" to \"FixJob\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pushedPr",
+        "table": "FixJob"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pushedPr\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedPr"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"pushedPr\" on \"FixJob\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pushedPr\"",
+        "sql": "ALTER TABLE \"public\".\"FixJob\" ADD COLUMN \"pushedPr\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pushedPr\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedPr"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"pushedPr\" on \"FixJob\""
+        }
+      },
+      {
+        "description": "verify column \"pushedPr\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedPr",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FixJob.pushedSha",
+    "label": "Add column \"pushedSha\" to \"FixJob\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pushedSha",
+        "table": "FixJob"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pushedSha\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedSha"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"pushedSha\" on \"FixJob\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pushedSha\"",
+        "sql": "ALTER TABLE \"public\".\"FixJob\" ADD COLUMN \"pushedSha\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pushedSha\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedSha"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"pushedSha\" on \"FixJob\""
+        }
+      },
+      {
+        "description": "verify column \"pushedSha\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FixJob",
+          "pushedSha",
+          "text"
+        ]
+      }
+    ]
+  }
+]
