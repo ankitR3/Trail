@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api_routes } from '@/src/backend/api/api_routes';
 import ReviewCard from '@/src/components/ai-review/ReviewCard';
 import PullFixes from '@/src/components/fixes/PullFixes';
+import { useRefresh } from '@/src/components/refresh/Refresh';
 import { useAiReview } from '@/src/hooks/useAiReview';
 import { useApi } from '@/src/hooks/useApi';
 
@@ -15,7 +16,8 @@ type RepoScanProps = {
 // The AI reads a whole branch and lists the bugs it finds. It only fixes one when you ask,
 // and the fix stays in Trail until you open a pull request with it.
 export default function RepoScan({ owner, repo }: RepoScanProps) {
-  const branches = useApi<string[]>(api_routes.repos.branches(owner, repo));
+  const { refreshKey } = useRefresh();
+  const branches = useApi<string[]>(api_routes.repos.branches(owner, repo), refreshKey);
   const scan = useAiReview(api_routes.repos.scan(owner, repo));
   const [picked, setPicked] = useState<string | null>(null);
   // Starts at the branch scanned last; otherwise the default one, which the server lists first
@@ -31,7 +33,7 @@ export default function RepoScan({ owner, repo }: RepoScanProps) {
         </p>
       </div>
 
-      {branches.error && <p className='text-sm text-rose-300'>Couldn’t load branches: {branches.error.message}</p>}
+      {branches.error && !branches.data && <p className='text-sm text-rose-300'>Couldn’t load branches: {branches.error.message}</p>}
 
       <PullFixes url={api_routes.repos.scanFixes(owner, repo)} owner={owner} repo={repo} canStart>
         <ReviewCard
