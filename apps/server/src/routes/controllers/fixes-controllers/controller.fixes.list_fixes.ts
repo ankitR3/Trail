@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { fetchPull } from '../../../services/github';
 import { loadFixes } from '../../../services/fixes/fix_store';
+import { pullPushTarget } from '../../../services/fixes/push_fix';
 import { sendError } from '../send_error';
 import { readPullParams } from '../steps-controllers/read_pull_params';
 
@@ -16,8 +17,11 @@ const listFixes = async (req: Request, res: Response) => {
     // Asking GitHub first also checks this user can see the PR
     const pull = await fetchPull(req.user!.accessToken, key.owner, key.repo, key.number);
     const fixes = await loadFixes(key);
+    // Only looked up when there's something to push
+    const canPush = fixes.some((fix) => fix.diff && !fix.pushed);
+    const pushTo = canPush ? await pullPushTarget(req.user!.accessToken, key, pull) : null;
     // stale = the PR got new commits after the fix was made
-    res.json(fixes.map((fix) => ({ ...fix, stale: fix.headSha !== pull.head.sha })));
+    res.json(fixes.map((fix) => ({ ...fix, stale: !fix.pushed && fix.headSha !== pull.head.sha, pushTo })));
   } catch (error) {
     sendError(res, error);
   }

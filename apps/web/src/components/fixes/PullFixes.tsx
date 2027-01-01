@@ -5,10 +5,12 @@ import { usePullFixes } from '@/src/hooks/usePullFixes';
 import type { Fix, FixRequest } from '@/src/types/api';
 
 type PullFixesValue = {
+  repoUrl: string;
   // The fix for a comment or finding, by its target
   fixFor: (target: string) => Fix | null;
   canStart: boolean;
   start: (request: FixRequest) => Promise<void>;
+  push: (target: string) => Promise<string | null>;
   discard: (target: string) => Promise<void>;
 };
 
@@ -18,11 +20,14 @@ const PullFixesContext = createContext<PullFixesValue | null>(null);
 export type Fixing = {
   fix: Fix | null;
   canStart: boolean;
-  // A start or discard request is on its way
+  // The repo on github.com, for links to a pushed fix
+  repoUrl: string;
+  // A start, push or discard request is on its way
   busy: boolean;
-  // Why the server refused the last action
+  // Why the server refused the last action, or what went wrong after a push
   error: string | null;
   start: () => void;
+  push: () => void;
   discard: () => void;
 };
 
@@ -32,11 +37,12 @@ export function useFix(target: string, request: FixRequest): Fixing {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(action: () => Promise<void> | undefined) {
+  async function run(action: () => Promise<string | null | void> | undefined) {
     setBusy(true);
     setError(null);
     try {
-      await action();
+      const warning = await action();
+      if (warning) setError(warning);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Something went wrong');
     } finally {
@@ -47,9 +53,11 @@ export function useFix(target: string, request: FixRequest): Fixing {
   return {
     fix: fixes?.fixFor(target) ?? null,
     canStart: fixes?.canStart ?? false,
+    repoUrl: fixes?.repoUrl ?? '',
     busy,
     error,
     start: () => void run(() => fixes?.start(request)),
+    push: () => void run(() => fixes?.push(target)),
     discard: () => void run(() => fixes?.discard(target)),
   };
 }
@@ -57,18 +65,27 @@ export function useFix(target: string, request: FixRequest): Fixing {
 type PullFixesProps = {
   // Where this PR's (or repo scan's) fixes live on the server
   url: string;
+  owner: string;
+  repo: string;
   canStart: boolean;
   children: ReactNode;
 };
 
 // Loads the AI fixes of a PR or repo scan once and shares them with every comment thread and AI finding below
-export default function PullFixes({ url, canStart, children }: PullFixesProps) {
-  const { fixes, error, start, discard } = usePullFixes(url);
+export default function PullFixes({ url, owner, repo, canStart, children }: PullFixesProps) {
+  const { fixes, error, start, push, discard } = usePullFixes(url);
 
   const value = useMemo(() => {
     const byTarget = new Map(fixes.map((fix) => [fix.target, fix]));
-    return { fixFor: (target: string) => byTarget.get(target) ?? null, canStart, start, discard };
-  }, [fixes, canStart, start, discard]);
+    return {
+      repoUrl: `https://github.com/${owner}/${repo}`,
+      fixFor: (target: string) => byTarget.get(target) ?? null,
+      canStart,
+      start,
+      push,
+      discard,
+    };
+  }, [fixes, owner, repo, canStart, start, push, discard]);
 
   return (
     <PullFixesContext.Provider value={value}>

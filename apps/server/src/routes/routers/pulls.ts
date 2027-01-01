@@ -11,6 +11,7 @@ import addReview from '../controllers/reviews-controllers/controller.reviews.add
 import listFixes from '../controllers/fixes-controllers/controller.fixes.list_fixes';
 import startFix from '../controllers/fixes-controllers/controller.fixes.start_fix';
 import discardFix from '../controllers/fixes-controllers/controller.fixes.discard_fix';
+import pushFix from '../controllers/fixes-controllers/controller.fixes.push_fix';
 import getAiReview from '../controllers/ai-review-controllers/controller.ai_review.get_ai_review';
 import startAiReview from '../controllers/ai-review-controllers/controller.ai_review.start_ai_review';
 import discardAiReview from '../controllers/ai-review-controllers/controller.ai_review.discard_ai_review';
@@ -23,6 +24,7 @@ import dismissScanFinding from '../controllers/repo-scan-controllers/controller.
 import listScanFixes from '../controllers/repo-scan-controllers/controller.repo_scan.list_fixes';
 import startScanFix from '../controllers/repo-scan-controllers/controller.repo_scan.start_fix';
 import discardScanFix from '../controllers/repo-scan-controllers/controller.repo_scan.discard_fix';
+import pushScanFix from '../controllers/repo-scan-controllers/controller.repo_scan.push_fix';
 
 const router: RouterType = Router();
 
@@ -44,9 +46,10 @@ router.post('/repos/:owner/:repo/pulls/:number/comments', addComment);
 // Finish a review — the verdict and draft comments go to GitHub as one review
 router.post('/repos/:owner/:repo/pulls/:number/reviews', addReview);
 
-// Fix with AI — makes a fix for one comment or finding in a sandbox. Nothing is pushed to GitHub.
+// Fix with AI — makes a fix for one comment or finding in a sandbox. Only …/push sends it to GitHub.
 router.get('/repos/:owner/:repo/pulls/:number/fixes', listFixes);
 router.post('/repos/:owner/:repo/pulls/:number/fixes', startFix);
+router.post('/repos/:owner/:repo/pulls/:number/fixes/:target/push', pushFix);
 router.delete('/repos/:owner/:repo/pulls/:number/fixes/:target', discardFix);
 
 // Review with AI — looks for problems in the PR. Nothing is posted to GitHub.
@@ -55,7 +58,7 @@ router.post('/repos/:owner/:repo/pulls/:number/ai-review', startAiReview);
 router.delete('/repos/:owner/:repo/pulls/:number/ai-review', discardAiReview);
 router.delete('/repos/:owner/:repo/pulls/:number/ai-review/findings/:findingId', dismissFinding);
 
-// Repo scan — looks for bugs in a whole branch, and fixes them on request. Nothing is pushed to GitHub.
+// Repo scan — looks for bugs in a whole branch, and fixes them on request. Only …/push sends a fix to GitHub.
 router.get('/repos/:owner/:repo/branches', listBranches);
 router.get('/repos/:owner/:repo/scan', getScan);
 router.post('/repos/:owner/:repo/scan', startScan);
@@ -63,6 +66,7 @@ router.delete('/repos/:owner/:repo/scan', discardScan);
 router.delete('/repos/:owner/:repo/scan/findings/:findingId', dismissScanFinding);
 router.get('/repos/:owner/:repo/scan/fixes', listScanFixes);
 router.post('/repos/:owner/:repo/scan/fixes', startScanFix);
+router.post('/repos/:owner/:repo/scan/fixes/:target/push', pushScanFix);
 router.delete('/repos/:owner/:repo/scan/fixes/:target', discardScanFix);
 
 export default router;

@@ -23,6 +23,7 @@ export type FixRequest = {
   thread: { author: string; body: string }[];
 };
 
+// diff is empty when the AI decided no change is needed; summary then says why
 export type FixResult = { summary: string; diff: string };
 
 const SYSTEM_PROMPT = `You fix code review comments. You work in a sandbox holding a copy of the code, using the tools you are given.
@@ -74,8 +75,7 @@ export async function runFix(
       onProgress,
     });
     const diff = await sandbox.diff();
-    if (!diff.trim()) throw new Error(`The AI didn’t change any code. It said: ${summary || 'nothing'}`);
-    return { summary, diff };
+    return { summary, diff: diff.trim() ? diff : '' };
   } finally {
     await sandbox.destroy();
   }

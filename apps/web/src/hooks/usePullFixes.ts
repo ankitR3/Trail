@@ -48,7 +48,7 @@ export function usePullFixes(url: string) {
     return () => clearTimeout(timer);
   }, [running, current]);
 
-  // Both throw if the server refuses, so the comment or finding can show why
+  // These throw if the server refuses, so the comment or finding can show why
   const start = useCallback(
     async (request: FixRequest): Promise<void> => {
       await fetchJson(url, {
@@ -69,5 +69,17 @@ export function usePullFixes(url: string) {
     [url]
   );
 
-  return { fixes: current?.fixes ?? [], error: current?.error ?? null, start, discard };
+  // Sends a fix to GitHub. Returns a warning if it's there but something after that didn't work.
+  const push = useCallback(
+    async (target: string): Promise<string | null> => {
+      const { warning } = await fetchJson<{ warning: string | null }>(`${url}/${encodeURIComponent(target)}/push`, {
+        method: 'POST',
+      });
+      setReloadCount((count) => count + 1);
+      return warning;
+    },
+    [url]
+  );
+
+  return { fixes: current?.fixes ?? [], error: current?.error ?? null, start, push, discard };
 }

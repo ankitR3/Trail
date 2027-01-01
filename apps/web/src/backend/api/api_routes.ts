@@ -24,7 +24,7 @@ export const api_routes = {
     // GET = the AI's review of the PR, POST = start one, DELETE = discard or cancel it
     aiReview: (owner: string, repo: string, number: number) =>
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}/ai-review`,
-    // GET = AI fixes for the PR's comments and AI findings, POST = start one
+    // GET = AI fixes for the PR's comments and AI findings, POST = start one, POST …/<target>/push = send one to GitHub
     fixes: (owner: string, repo: string, number: number) =>
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/pulls/${number}/fixes`,
     // The branches a scan can read, the default one first
@@ -32,7 +32,7 @@ export const api_routes = {
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/branches`,
     // GET = the latest scan of the whole repo, POST = start one, DELETE = discard or cancel it
     scan: (owner: string, repo: string) => `${config.BACKEND_URL}/api/repos/${owner}/${repo}/scan`,
-    // GET = AI fixes for the scan's findings, POST = start one
+    // GET = AI fixes for the scan's findings, POST = start one, POST …/<target>/push = send one to GitHub
     scanFixes: (owner: string, repo: string) =>
       `${config.BACKEND_URL}/api/repos/${owner}/${repo}/scan/fixes`,
   },

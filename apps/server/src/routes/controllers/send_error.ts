@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { PushError } from '../../services/fixes/push_fix';
 import { GithubError } from '../../services/github';
 
 // Turns a failure into a JSON error the web app can show
@@ -9,6 +10,11 @@ export function sendError(res: Response, error: unknown) {
     // GitHub's 4xx answers (no access, refused write, bad line) are passed on; anything else means GitHub itself failed
     const status = error.status >= 400 && error.status < 500 ? error.status : 502;
     res.status(status).json({ error: error.message });
+    return;
+  }
+  // The fix can't go to GitHub, and the message says why
+  if (error instanceof PushError) {
+    res.status(409).json({ error: error.message });
     return;
   }
   console.error(error);
