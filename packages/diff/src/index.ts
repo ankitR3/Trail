@@ -2,3 +2,4 @@
 export * from './parse_diff';
 export * from './hunk_ref';
 export * from './detect_moves';
+export * from './apply_diff';

@@ -143,7 +143,10 @@ export type FixStatus = 'running' | 'ready' | 'failed';
 // What to fix: a comment thread (its first comment's id), or a problem the AI review found
 export type FixRequest = { commentId: number } | { findingId: string };
 
-// An AI fix. It's only a suggestion in Trail: nothing is pushed to GitHub.
+// Where a fix goes when it's pushed: a commit on the branch, or a new pull request into it
+export type PushTarget = { how: 'commit' | 'pull'; branch: string };
+
+// An AI fix. It's only a suggestion in Trail until you push it to GitHub.
 export type Fix = {
   // The comment's id, or "finding-<id>"
   target: string;
@@ -151,7 +154,7 @@ export type Fix = {
   error: string | null;
   // What the AI says it changed
   summary: string | null;
-  // The change, on top of headSha
+  // The change, on top of headSha. null on a ready fix = the AI decided no change is needed.
   diff: string | null;
   aiModel: string;
   headSha: string;
@@ -161,6 +164,10 @@ export type Fix = {
   startedAt: string | null;
   // true when the PR got new commits after this fix was made
   stale: boolean;
+  // Set once it's on GitHub. pr is null when it went straight onto the pull request's own branch.
+  pushed: { sha: string; pr: number | null } | null;
+  // null when it can't be pushed (the pull request is closed)
+  pushTo: PushTarget | null;
 };
 
 export type FindingSeverity = 'high' | 'medium' | 'low';

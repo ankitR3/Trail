@@ -64,7 +64,8 @@ enum fix_status {
 }
 
 // One "Fix with AI" run for one line comment on a PR, or for one problem the AI review found. Running it again replaces the old result.
-// diff is the AI's change on top of headSha. It only lives here: nothing is pushed to GitHub.
+// diff is the AI's change on top of headSha; null on a ready fix means the AI decided no change is needed.
+// It only lives here until someone pushes it.
 model FixJob {
   id           Int         @id @default(autoincrement())
   owner        String
@@ -78,6 +79,10 @@ model FixJob {
   summary      String?
   diff         String?
   aiModel      String
+  // Set once the fix is on GitHub: its commit, and the pull request opened for it
+  // (null when the commit went straight onto the PR's own branch)
+  pushedSha    String?
+  pushedPr     Int?
   // GitHub login of whoever clicked "Fix with AI"
   requestedBy  String
   createdAt    DateTime    @default(now()) @onCreate(now())

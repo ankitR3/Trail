@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'24645f20c78de25348df6461f9e6f9a4aa2cb25b6d6d6c06e24dfa336839c720'>;
+  StorageHashBase<'c5e3d9e251f4fb108c8cadc8d9291843038241005dfc5e6dd1ea86e7df25e06e'>;
 export type ExecutionHash =
   ExecutionHashBase<'3852e9a33a1169de3aa9a0d2564fdf838cf6efbefd777861943983aa425a9906'>;
 export type ProfileHash =
@@ -375,6 +375,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['FixJob']['id'];
     number: FieldOutputTypes['public']['FixJob']['number'];
     owner: FieldOutputTypes['public']['FixJob']['owner'];
+    pushedPr: FieldOutputTypes['public']['FixJob']['pushedPr'];
+    pushedSha: FieldOutputTypes['public']['FixJob']['pushedSha'];
     repo: FieldOutputTypes['public']['FixJob']['repo'];
     requestedBy: FieldOutputTypes['public']['FixJob']['requestedBy'];
     status: FieldOutputTypes['public']['FixJob']['status'];
@@ -608,6 +610,18 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly pushedPr: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly pushedSha: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly repo: {
@@ -1037,6 +1051,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly pushedPr: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly pushedSha: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly repo: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1076,6 +1098,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly number: { readonly column: 'number' };
                 readonly owner: { readonly column: 'owner' };
+                readonly pushedPr: { readonly column: 'pushedPr' };
+                readonly pushedSha: { readonly column: 'pushedSha' };
                 readonly repo: { readonly column: 'repo' };
                 readonly requestedBy: { readonly column: 'requestedBy' };
                 readonly status: { readonly column: 'status' };

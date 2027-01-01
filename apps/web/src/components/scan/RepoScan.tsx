@@ -13,7 +13,7 @@ type RepoScanProps = {
 };
 
 // The AI reads a whole branch and lists the bugs it finds. It only fixes one when you ask,
-// and the fix stays in Trail.
+// and the fix stays in Trail until you open a pull request with it.
 export default function RepoScan({ owner, repo }: RepoScanProps) {
   const branches = useApi<string[]>(api_routes.repos.branches(owner, repo));
   const scan = useAiReview(api_routes.repos.scan(owner, repo));
@@ -33,7 +33,7 @@ export default function RepoScan({ owner, repo }: RepoScanProps) {
 
       {branches.error && <p className='text-sm text-rose-300'>Couldn’t load branches: {branches.error.message}</p>}
 
-      <PullFixes url={api_routes.repos.scanFixes(owner, repo)} canStart>
+      <PullFixes url={api_routes.repos.scanFixes(owner, repo)} owner={owner} repo={repo} canStart>
         <ReviewCard
           state={scan}
           title='Repo scan'

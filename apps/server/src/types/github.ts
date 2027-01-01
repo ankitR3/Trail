@@ -30,6 +30,8 @@ export type GithubBranch = {
   name: string;
   // Its latest commit
   commit: { sha: string };
+  // Has branch protection rules
+  protected: boolean;
 };
 
 export type GithubPull = {
@@ -41,7 +43,7 @@ export type GithubPull = {
   // GitHub calls a draft PR "open" too; only this tells them apart
   draft: boolean;
   user: { login: string; avatar_url: string };
-  base: { ref: string; repo: { id: number } };
+  base: { ref: string; repo: { id: number; default_branch: string } };
   // repo is null when the fork the PR came from was deleted
   head: { ref: string; sha: string; repo: { id: number } | null };
   created_at: string;
@@ -79,4 +81,14 @@ export type GithubReview = {
   html_url: string;
   submitted_at: string | null;
   user: { login: string; avatar_url: string } | null;
+};
+
+// One file or folder of a repo at some commit
+export type GithubTreeEntry = {
+  path: string;
+  // 100644 = file, 100755 = program, 120000 = link, 160000 = another repo, 040000 = folder
+  mode: string;
+  type: 'blob' | 'tree' | 'commit';
+  // Changes whenever the content does
+  sha: string;
 };
