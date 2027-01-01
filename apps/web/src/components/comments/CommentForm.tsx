@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useWriting } from '@/src/components/refresh/Writing';
 
 type CommentFormProps = {
   submitLabel: string;
@@ -31,6 +32,8 @@ export default function CommentForm({
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canPost = body.trim().length > 0 && !posting;
+  // The line under this box must not move while it's open
+  useWriting(true);
 
   async function post() {
     if (!canPost) return;

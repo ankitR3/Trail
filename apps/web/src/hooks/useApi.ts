@@ -11,7 +11,8 @@ type Result<T> = {
 
 // Fetch JSON from the Trail server whenever `url` changes.
 // Pass null to skip fetching (e.g. while waiting for something else to load).
-export function useApi<T>(url: string | null) {
+// When `refreshKey` changes it fetches again, and the old data stays until the new data arrives.
+export function useApi<T>(url: string | null, refreshKey?: unknown) {
   const [result, setResult] = useState<Result<T> | null>(null);
 
   useEffect(() => {
@@ -25,14 +26,15 @@ export function useApi<T>(url: string | null) {
         if (!cancelled) setResult({ url, data, error: null });
       },
       (error: Error) => {
-        if (!cancelled) setResult({ url, data: null, error });
+        // Keep the data we have, so one failed check doesn't hide it
+        if (!cancelled) setResult((latest) => ({ url, data: latest?.url === url ? latest.data : null, error }));
       }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, refreshKey]);
 
   // A result only counts if it belongs to the current url
   const current = result && result.url === url ? result : null;

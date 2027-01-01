@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { usePullCommentsContext } from '@/src/components/comments/PullComments';
+import { useWriting } from '@/src/components/refresh/Writing';
 import type { ReviewEvent, SubmittedReview } from '@/src/types/api';
 
 type Choice = {
@@ -36,6 +37,8 @@ export default function FinishReview({ isAuthor }: FinishReviewProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<SubmittedReview | null>(null);
+
+  useWriting(open);
 
   if (!comments) return null;
   const draftCount = comments.drafts.length;

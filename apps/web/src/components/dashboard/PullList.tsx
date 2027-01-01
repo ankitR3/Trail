@@ -46,7 +46,8 @@ export default function PullList({ pulls, loading, error, selectedNumber, onSele
     );
   }
 
-  if (error) {
+  // After a failed refresh, the list from before is still worth showing
+  if (error && !pulls) {
     return <ListMessage title='Couldn’t load pull requests' body={error.message} />;
   }
 

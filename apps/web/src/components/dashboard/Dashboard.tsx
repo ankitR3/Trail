@@ -1,23 +1,29 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api_routes } from '@/src/backend/api/api_routes';
 import { ApiError } from '@/src/backend/api/fetch_json';
 import { useApi } from '@/src/hooks/useApi';
+import { useAutoRefresh } from '@/src/hooks/useAutoRefresh';
 import DashboardTopBar from '@/src/components/dashboard/DashboardTopBar';
 import DashboardLoading from '@/src/components/dashboard/DashboardLoading';
 import PullList from '@/src/components/dashboard/PullList';
 import PullPreview from '@/src/components/dashboard/PullPreview';
+import Refresh from '@/src/components/refresh/Refresh';
 import RepoScan from '@/src/components/scan/RepoScan';
 import type { PullDetail, PullSummary, Repo, User } from '@/src/types/api';
 
 // Split view: open PRs on the left, the selected PR's preview on the right.
 // The selected repo and PR live in the URL (?repo=owner/name&pr=12) so a refresh keeps them.
 // ?view=scan shows the bug scan of the whole repo instead of a PR.
+// The list is checked again every 20 seconds and when you come back to the tab. The open PR loads again when it changed.
 export default function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { polls, visits, refresh } = useAutoRefresh();
+  // The PR on screen. It stays there when it's merged or a newer one is opened.
+  const [viewing, setViewing] = useState<{ repo: string; number: number } | null>(null);
 
   // 1. Who is logged in? A 401 means no valid cookie → back to the landing page
   const me = useApi<User>(api_routes.auth.me);
@@ -30,19 +36,27 @@ export default function Dashboard() {
 
   // 3. Open PRs in the selected repo
   const pulls = useApi<PullSummary[]>(
-    selectedRepo ? api_routes.repos.pulls(selectedRepo.owner, selectedRepo.name) : null
+    selectedRepo ? api_routes.repos.pulls(selectedRepo.owner, selectedRepo.name) : null,
+    `${polls}:${visits}`
   );
   const scanning = searchParams.get('view') === 'scan';
   const prParam = Number(searchParams.get('pr'));
-  const selectedPull = scanning
-    ? null
-    : (pulls.data?.find((pull) => pull.number === prParam) ?? pulls.data?.[0] ?? null);
+  const viewingNumber = viewing && viewing.repo === selectedRepo?.fullName ? viewing.number : null;
+  const canShowParam = prParam === viewingNumber || pulls.data?.some((pull) => pull.number === prParam);
+  const selectedNumber =
+    scanning || !pulls.data ? null : canShowParam ? prParam : (viewingNumber ?? pulls.data[0]?.number ?? null);
+
+  if (selectedRepo && selectedNumber !== null && selectedNumber !== viewingNumber) {
+    setViewing({ repo: selectedRepo.fullName, number: selectedNumber });
+  }
 
   // 4. Full details (with diff) of the selected PR
   const pull = useApi<PullDetail>(
-    selectedRepo && selectedPull
-      ? api_routes.repos.pull(selectedRepo.owner, selectedRepo.name, selectedPull.number)
-      : null
+    selectedRepo && selectedNumber !== null
+      ? api_routes.repos.pull(selectedRepo.owner, selectedRepo.name, selectedNumber)
+      : null,
+    // GitHub moves updatedAt on every push and comment; a PR that gets closed leaves the list
+    `${visits}:${pulls.data?.find((pull) => pull.number === selectedNumber)?.updatedAt ?? 'closed'}`
   );
 
   // GitHub can refuse the login later too (e.g. Trail's access was revoked), so check every request
@@ -108,7 +122,7 @@ export default function Dashboard() {
               pulls={pulls.data}
               loading={repos.loading || pulls.loading}
               error={repos.error ?? pulls.error}
-              selectedNumber={selectedPull?.number ?? null}
+              selectedNumber={selectedNumber}
               onSelect={selectPull}
             />
           </div>
@@ -116,7 +130,9 @@ export default function Dashboard() {
 
         <section className='min-h-0 overflow-y-auto'>
           {scanning && selectedRepo ? (
-            <RepoScan key={selectedRepo.fullName} owner={selectedRepo.owner} repo={selectedRepo.name} />
+            <Refresh refreshKey={visits} refresh={refresh}>
+              <RepoScan key={selectedRepo.fullName} owner={selectedRepo.owner} repo={selectedRepo.name} />
+            </Refresh>
           ) : (
             <PullPreview
               repoFullName={selectedRepo?.fullName ?? null}
@@ -124,6 +140,7 @@ export default function Dashboard() {
               loading={pull.loading}
               error={pull.error}
               viewerLogin={me.data?.login ?? null}
+              refresh={refresh}
             />
           )}
         </section>
