@@ -97,7 +97,12 @@ export default function PullPreview({ repoFullName, pull, loading, error, viewer
           headSha={pull.headSha}
         >
           {/* AI fixes for the comments and AI findings. Closed PRs can't get new ones. */}
-          <PullFixes url={api_routes.repos.fixes(owner, repo, pull.number)} canStart={pull.state === 'open'}>
+          <PullFixes
+            url={api_routes.repos.fixes(owner, repo, pull.number)}
+            owner={owner}
+            repo={repo}
+            canStart={pull.state === 'open'}
+          >
             {/* Finish review — the verdict and the draft comments go to GitHub together. Closed PRs can't be reviewed. */}
             {pull.state === 'open' && <FinishReview isAuthor={isAuthor} />}
 

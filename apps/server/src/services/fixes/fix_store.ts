@@ -33,6 +33,8 @@ export type FixView = {
   aiModel: string;
   headSha: string;
   requestedBy: string;
+  // Set once it's on GitHub. pr is null when the commit went straight onto the pull request's own branch.
+  pushed: { sha: string; pr: number | null } | null;
   // While running: what it's doing right now, and when it was asked for
   progress: string | null;
   startedAt: string | null;
@@ -55,6 +57,9 @@ const MAX_FIX_MS = 20 * 60 * 1000;
 // Like review steps: a fix the database calls "running" that isn't in here died with a restart.
 const jobs = new Map<number, FixJob>();
 let working = false;
+
+// Fixes being pushed to GitHub right now, by FixJob id, so two clicks can't push one twice
+const pushing = new Set<number>();
 
 // GitHub names are case-insensitive, so store one spelling
 function pullColumns(key: PullKey) {
@@ -82,6 +87,7 @@ export async function loadFixes(key: PullKey): Promise<FixView[]> {
       aiModel: record.aiModel,
       headSha: record.headSha,
       requestedBy: record.requestedBy,
+      pushed: record.pushedSha ? { sha: record.pushedSha, pr: record.pushedPr } : null,
       progress: running ? job.progress : null,
       startedAt: running ? record.updatedAt.toISOString() : null,
     };
@@ -92,7 +98,7 @@ export async function loadFixes(key: PullKey): Promise<FixView[]> {
 export async function startFix(fix: NewFix): Promise<boolean> {
   const where = fixColumns(fix.key);
   const existing = await db.orm.public.FixJob.where(where).first();
-  if (existing && jobs.has(existing.id)) return false;
+  if (existing && (jobs.has(existing.id) || pushing.has(existing.id))) return false;
 
   const fields = {
     headSha: fix.headSha,
@@ -100,6 +106,8 @@ export async function startFix(fix: NewFix): Promise<boolean> {
     error: null,
     summary: null,
     diff: null,
+    pushedSha: null,
+    pushedPr: null,
     aiModel: fix.aiModel,
     requestedBy: fix.user.login,
   };
@@ -119,6 +127,30 @@ export async function startFix(fix: NewFix): Promise<boolean> {
   });
   void drain();
   return true;
+}
+
+// A fix that's ready to go to GitHub
+export type ReadyFix = { id: number; headSha: string; diff: string; summary: string; aiModel: string };
+
+// Runs push for a fix and remembers where it went. Returns null if there's nothing to push:
+// it isn't ready, it's already on GitHub, or another click is pushing it.
+export async function pushOnce<T extends { sha: string; pr: number | null }>(
+  key: FixKey,
+  push: (fix: ReadyFix) => Promise<T>
+): Promise<T | null> {
+  const record = await db.orm.public.FixJob.where(fixColumns(key)).first();
+  if (!record || record.status !== 'ready' || !record.diff || record.pushedSha) return null;
+  if (pushing.has(record.id) || jobs.has(record.id)) return null;
+
+  const { id, headSha, diff, summary, aiModel } = record;
+  pushing.add(id);
+  try {
+    const pushed = await push({ id, headSha, diff, summary: summary ?? '', aiModel });
+    await db.orm.public.FixJob.where({ id }).update({ pushedSha: pushed.sha, pushedPr: pushed.pr });
+    return pushed;
+  } finally {
+    pushing.delete(id);
+  }
 }
 
 // Throws a fix away, stopping it first if it's still running
@@ -169,7 +201,7 @@ async function runJob(job: FixJob): Promise<void> {
     const tarball = await fetchTarball(token, key.owner, key.repo, headSha);
 
     const { summary, diff } = await runFix(request, tarball, signal, onProgress);
-    await db.orm.public.FixJob.where({ id: job.id }).update({ status: 'ready', summary, diff });
+    await db.orm.public.FixJob.where({ id: job.id }).update({ status: 'ready', summary, diff: diff || null });
   } catch (error) {
     if (controller.signal.aborted) return;
     console.error(`Fix ${job.id} failed:`, error);

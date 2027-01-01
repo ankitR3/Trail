@@ -1,4 +1,4 @@
-import type { GithubBranch, GithubPull, GithubRepo, GithubReview, GithubReviewComment } from '../types/github';
+import type { GithubBranch, GithubPull, GithubRepo, GithubReview, GithubReviewComment, GithubTreeEntry } from '../types/github';
 
 export const LOGIN_EXPIRED_MESSAGE = 'Your GitHub login has expired. Please log in again.';
 
@@ -17,9 +17,11 @@ export class GithubError extends Error {
 
 type GithubRequest = {
   accept?: string;
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   // Sent as JSON
   body?: unknown;
+  // What to say when GitHub doesn't allow a write
+  notAllowed?: string;
 };
 
 async function githubRequest(url: string, accessToken: string, request: GithubRequest = {}): Promise<Response> {
@@ -33,16 +35,18 @@ async function githubRequest(url: string, accessToken: string, request: GithubRe
     body: request.body !== undefined ? JSON.stringify(request.body) : undefined,
   });
 
-  if (!response.ok) throw new GithubError(response.status, await errorMessage(response, request.method ?? 'GET'));
+  if (!response.ok) throw new GithubError(response.status, await errorMessage(response, request));
 
   return response;
 }
 
-async function errorMessage(response: Response, method: 'GET' | 'POST'): Promise<string> {
+async function errorMessage(response: Response, { method = 'GET', notAllowed }: GithubRequest): Promise<string> {
+  // GitHub also answers 404 to a write when you can only read the repo
+  if (notAllowed && (response.status === 403 || response.status === 404)) return notAllowed;
   if (response.status === 404) return 'Not found on GitHub, or you don’t have access to it';
   if (response.status === 401) return LOGIN_EXPIRED_MESSAGE;
   // A refused write is almost always a missing permission (a 403 on a read is usually GitHub's rate limit)
-  if (response.status === 403 && method === 'POST') return NO_WRITE_ACCESS_MESSAGE;
+  if (response.status === 403 && method !== 'GET') return NO_WRITE_ACCESS_MESSAGE;
 
   // 422 = GitHub understood the request but refused it (e.g. that line isn't part of the diff) — show its reason
   if (response.status === 422) {
@@ -227,4 +231,119 @@ export async function postReview(
     }
   );
   return (await response.json()) as GithubReview;
+}
+
+// The commit's folder tree, needed to build a new commit on top of it
+export async function fetchTreeSha(accessToken: string, owner: string, repo: string, commitSha: string): Promise<string> {
+  const response = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/git/commits/${commitSha}`, accessToken);
+  return ((await response.json()) as { tree: { sha: string } }).tree.sha;
+}
+
+// Every file in the repo at one commit. null when there are too many for GitHub to list.
+export async function fetchTree(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  treeSha: string
+): Promise<GithubTreeEntry[] | null> {
+  const url = `https://api.github.com/repos/${owner}/${repo}/git/trees/${treeSha}?recursive=1`;
+  const response = await githubFetch(url, accessToken);
+  const { tree, truncated } = (await response.json()) as { tree: GithubTreeEntry[]; truncated: boolean };
+  return truncated ? null : tree;
+}
+
+// One file's content, by the sha its tree entry has
+export async function fetchBlob(accessToken: string, owner: string, repo: string, sha: string): Promise<Uint8Array> {
+  const url = `https://api.github.com/repos/${owner}/${repo}/git/blobs/${sha}`;
+  const response = await githubFetch(url, accessToken, 'application/vnd.github.raw+json');
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+// A file in a new commit: new text, an existing blob, or null to delete it
+export type TreeChange = { path: string; mode: string } & ({ content: string } | { sha: string | null });
+
+export type NewCommit = {
+  // The commit to build on, and its tree
+  parentSha: string;
+  baseTreeSha: string;
+  message: string;
+  changes: TreeChange[];
+  notAllowed: string;
+};
+
+// Makes a commit on GitHub and returns its sha. No branch points to it yet, so nobody sees it.
+export async function createCommit(accessToken: string, owner: string, repo: string, commit: NewCommit): Promise<string> {
+  const git = `https://api.github.com/repos/${owner}/${repo}/git`;
+  const { notAllowed } = commit;
+  const tree = await githubRequest(`${git}/trees`, accessToken, {
+    method: 'POST',
+    body: { base_tree: commit.baseTreeSha, tree: commit.changes.map((change) => ({ ...change, type: 'blob' })) },
+    notAllowed,
+  });
+  const { sha: treeSha } = (await tree.json()) as { sha: string };
+
+  // No author, so GitHub uses the logged-in user
+  const created = await githubRequest(`${git}/commits`, accessToken, {
+    method: 'POST',
+    body: { message: commit.message, tree: treeSha, parents: [commit.parentSha] },
+    notAllowed,
+  });
+  return ((await created.json()) as { sha: string }).sha;
+}
+
+function refPath(branch: string): string {
+  return `heads/${branch.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+// Moves a branch to a commit made on top of it. GitHub refuses if the branch got other commits meanwhile.
+export async function moveBranch(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  branch: string,
+  sha: string,
+  notAllowed: string
+): Promise<void> {
+  await githubRequest(`https://api.github.com/repos/${owner}/${repo}/git/refs/${refPath(branch)}`, accessToken, {
+    method: 'PATCH',
+    body: { sha, force: false },
+    notAllowed,
+  });
+}
+
+export async function createBranch(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  branch: string,
+  sha: string,
+  notAllowed: string
+): Promise<void> {
+  await githubRequest(`https://api.github.com/repos/${owner}/${repo}/git/refs`, accessToken, {
+    method: 'POST',
+    body: { ref: `refs/heads/${branch}`, sha },
+    notAllowed,
+  });
+}
+
+export async function deleteBranch(accessToken: string, owner: string, repo: string, branch: string): Promise<void> {
+  await githubRequest(`https://api.github.com/repos/${owner}/${repo}/git/refs/${refPath(branch)}`, accessToken, {
+    method: 'DELETE',
+  });
+}
+
+export type NewPull = { title: string; body: string; head: string; base: string; notAllowed: string };
+
+export async function createPull(
+  accessToken: string,
+  owner: string,
+  repo: string,
+  { notAllowed, ...body }: NewPull
+): Promise<GithubPull> {
+  const response = await githubRequest(`https://api.github.com/repos/${owner}/${repo}/pulls`, accessToken, {
+    method: 'POST',
+    body,
+    notAllowed,
+  });
+  return (await response.json()) as GithubPull;
 }
