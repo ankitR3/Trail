@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchJson } from '@/src/backend/api/fetch_json';
+import { useRefresh } from '@/src/components/refresh/Refresh';
 import type { Fix, FixRequest } from '@/src/types/api';
 
 // While a fix is being made, check back this often
@@ -17,6 +18,7 @@ type Result = {
 export function usePullFixes(url: string) {
   const [result, setResult] = useState<Result | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const { refreshKey, refresh } = useRefresh();
 
   useEffect(() => {
     // Ignore a response that arrives after the url has already changed
@@ -35,7 +37,7 @@ export function usePullFixes(url: string) {
     return () => {
       cancelled = true;
     };
-  }, [url, reloadCount]);
+  }, [url, reloadCount, refreshKey]);
 
   // A result only counts if it belongs to the current url
   const current = result && result.url === url ? result : null;
@@ -76,9 +78,11 @@ export function usePullFixes(url: string) {
         method: 'POST',
       });
       setReloadCount((count) => count + 1);
+      // The pull request has a new commit, or there's a new pull request
+      refresh();
       return warning;
     },
-    [url]
+    [url, refresh]
   );
 
   return { fixes: current?.fixes ?? [], error: current?.error ?? null, start, push, discard };

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import type { DiffLine } from '@repo/diff';
 import { api_routes } from '@/src/backend/api/api_routes';
+import { useWriting } from '@/src/components/refresh/Writing';
 import { usePullComments } from '@/src/hooks/usePullComments';
 import { useReviewDrafts } from '@/src/hooks/useReviewDrafts';
 import { useSubmitReview } from '@/src/hooks/useSubmitReview';
@@ -50,6 +51,7 @@ export default function PullComments({ owner, repo, number, headSha, children }:
   const { drafts, addDraft, updateDraft, removeDraft, clearDrafts } = useReviewDrafts(
     `trail-drafts:${owner}/${repo}#${number}`
   );
+  useWriting(drafts.length > 0);
   const sendReview = useSubmitReview(api_routes.repos.reviews(owner, repo, number));
 
   const threadsAt = useMemo(() => buildThreadIndex(comments), [comments]);

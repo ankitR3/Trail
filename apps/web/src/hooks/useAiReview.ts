@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchJson } from '@/src/backend/api/fetch_json';
+import { useRefresh } from '@/src/components/refresh/Refresh';
 import type { AiReview } from '@/src/types/api';
 
 // While the AI is reviewing, check back this often
@@ -18,25 +19,30 @@ export function useAiReview(url: string) {
   const [result, setResult] = useState<Result | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const { refreshKey } = useRefresh();
+  // Goes up when an action has answered, so a check that was already on its way can't undo it
+  const answered = useRef(0);
 
   useEffect(() => {
     // Ignore a response that arrives after the url has already changed
     let cancelled = false;
+    const answeredBefore = answered.current;
+    const outdated = () => cancelled || answered.current !== answeredBefore;
 
     fetchJson<AiReview>(url).then(
       (review) => {
-        if (!cancelled) setResult({ url, review, error: null });
+        if (!outdated()) setResult({ url, review, error: null });
       },
       (error: Error) => {
         // Keep showing the review we have, so one failed check doesn't hide it
-        if (!cancelled) setResult((latest) => ({ url, review: latest?.url === url ? latest.review : null, error }));
+        if (!outdated()) setResult((latest) => ({ url, review: latest?.url === url ? latest.review : null, error }));
       }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [url, reloadCount]);
+  }, [url, reloadCount, refreshKey]);
 
   // A result only counts if it belongs to the current url
   const current = result && result.url === url ? result : null;
@@ -57,8 +63,10 @@ export function useAiReview(url: string) {
         method,
         ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
       });
+      answered.current += 1;
       setResult({ url, review, error: null });
     } catch (error) {
+      answered.current += 1;
       setResult({ url, review: current?.review ?? null, error: error as Error });
     } finally {
       setBusy(false);
