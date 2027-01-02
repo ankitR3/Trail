@@ -42,7 +42,7 @@ export type Sandbox = {
 
 let client: ModalClient | null = null;
 
-// This is a Modal API token (ak-…/as-…), not the proxy token (wk-…/ws-…) that FIX_AI_API_KEY uses
+// This is a Modal API token (ak-…/as-…), not a proxy token (wk-…/ws-…)
 export function isSandboxConfigured(): boolean {
   return Boolean(process.env.MODAL_TOKEN_ID && process.env.MODAL_TOKEN_SECRET);
 }
