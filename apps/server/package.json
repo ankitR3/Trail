@@ -20,6 +20,7 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@repo/diff": "*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

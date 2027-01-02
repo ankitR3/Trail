@@ -1,17 +1,24 @@
-// Talks to the model behind Fix with AI, Review with AI and review steps, over any OpenAI-compatible API (Modal, Ollama's /v1, …).
+import type Anthropic from '@anthropic-ai/sdk';
+import { askClaude, claudeModelName } from './claude_model';
+
+// Talks to the model behind Fix with AI, Review with AI and review steps: Claude when ANTHROPIC_API_KEY is set,
+// otherwise any OpenAI-compatible API (Modal, Ollama's /v1, …) from the FIX_AI_ lines.
 // Settings come from the root .env.
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string; tool_calls?: ToolCall[] }
+  // claudeBlocks: the same answer in Claude's own shape, which Claude needs back unchanged
+  | { role: 'assistant'; content: string; tool_calls?: ToolCall[]; claudeBlocks?: Anthropic.ContentBlock[] }
   | { role: 'tool'; tool_call_id: string; content: string };
 
 export type ToolDefinition = {
   type: 'function';
   function: { name: string; description: string; parameters: object };
 };
+
+export type ModelAnswer = { content: string; toolCalls: ToolCall[]; claudeBlocks?: Anthropic.ContentBlock[] };
 
 type ChatResponse = {
   choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] | null } }[];
@@ -31,7 +38,7 @@ function readConfig() {
 
 // The model's name, or null when it isn't set up in .env
 export function agentModelName(): string | null {
-  return readConfig()?.model ?? null;
+  return claudeModelName() ?? readConfig()?.model ?? null;
 }
 
 // Small local models often write the tool call as plain JSON text instead of using tool_calls
@@ -52,14 +59,21 @@ function readToolCallFromText(content: string, tools: ToolDefinition[]): ToolCal
   }
 }
 
-// Sends the conversation so far and returns the model's next message
+// Sends the conversation so far and returns the model's next message.
+// `only` is the one tool it should use now. Claude still gets the whole list, because changing it halfway
+// through a conversation isn't allowed, so the messages have to ask for that tool too.
 export async function askAgentModel(
   messages: ChatMessage[],
-  tools: ToolDefinition[],
-  signal: AbortSignal
-): Promise<{ content: string; toolCalls: ToolCall[] }> {
+  allTools: ToolDefinition[],
+  signal: AbortSignal,
+  only?: ToolDefinition
+): Promise<ModelAnswer> {
+  const claude = claudeModelName();
+  if (claude) return askClaude(claude, messages, allTools, signal);
+
+  const tools = only ? [only] : allTools;
   const config = readConfig();
-  if (!config) throw new Error('The AI model isn’t set up: add FIX_AI_BASE_URL and FIX_AI_MODEL to .env');
+  if (!config) throw new Error('The AI model isn’t set up: add ANTHROPIC_API_KEY to .env');
 
   for (let attempt = 1; ; attempt++) {
     let failure: string;
