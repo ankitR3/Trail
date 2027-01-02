@@ -41,7 +41,7 @@ export async function askStepsModel(system: string, prompt: string, schema: obje
 
   // Not every model can be forced to use a tool, so if it only wrote text it gets one reminder
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const { content, toolCalls, claudeBlocks } = await askAgentModel(messages, [saveSteps], signal, saveSteps);
+    const { toolCalls, claudeBlocks } = await askAgentModel(messages, [saveSteps], signal);
     const call = toolCalls[0];
     if (call) {
       try {
@@ -51,7 +51,7 @@ export async function askStepsModel(system: string, prompt: string, schema: obje
       }
     }
     messages.push(
-      { role: 'assistant', content, ...(claudeBlocks ? { claudeBlocks } : {}) },
+      { role: 'assistant', claudeBlocks },
       { role: 'user', content: 'You didn’t call save_steps. Call it now with the steps.' }
     );
   }
