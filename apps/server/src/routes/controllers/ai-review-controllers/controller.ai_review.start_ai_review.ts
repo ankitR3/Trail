@@ -17,7 +17,7 @@ const startAiReview = async (req: Request, res: Response) => {
 
   const aiModel = agentModelName();
   if (!aiModel || !isSandboxConfigured()) {
-    res.status(503).json({ error: 'Review with AI isn’t set up: add the FIX_AI_ and MODAL_TOKEN_ lines to .env' });
+    res.status(503).json({ error: 'Review with AI isn’t set up: add ANTHROPIC_API_KEY and the MODAL_TOKEN_ lines to .env' });
     return;
   }
 
