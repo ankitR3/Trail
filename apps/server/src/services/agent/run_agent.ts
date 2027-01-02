@@ -55,20 +55,9 @@ export async function runAgent<Result>(task: AgentTask<Result>): Promise<Result>
     }
 
     onProgress('Thinking…');
-    const finishOnly = turnsLeft <= FINISH_ONLY_TURNS;
-    const available = finishOnly ? [finishTool] : [...tools, finishTool];
-    const { content, toolCalls, claudeBlocks } = await askAgentModel(
-      messages,
-      [...tools, finishTool],
-      signal,
-      finishOnly ? finishTool : undefined
-    );
-    messages.push({
-      role: 'assistant',
-      content,
-      ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}),
-      ...(claudeBlocks ? { claudeBlocks } : {}),
-    });
+    const available = turnsLeft <= FINISH_ONLY_TURNS ? [finishTool] : [...tools, finishTool];
+    const { toolCalls, claudeBlocks } = await askAgentModel(messages, [...tools, finishTool], signal);
+    messages.push({ role: 'assistant', claudeBlocks });
 
     if (toolCalls.length === 0) {
       messages.push({ role: 'user', content: `Use a tool to continue, or call ${finishName} if you are done.` });

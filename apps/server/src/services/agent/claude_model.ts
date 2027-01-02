@@ -39,7 +39,7 @@ function toClaudeMessages(messages: ChatMessage[]): { system: string; messages: 
   for (const message of messages) {
     if (message.role === 'assistant') {
       // Sent back exactly as it came, because Claude checks that its own thinking wasn't changed
-      if (message.claudeBlocks?.length) converted.push({ role: 'assistant', content: message.claudeBlocks });
+      if (message.claudeBlocks.length) converted.push({ role: 'assistant', content: message.claudeBlocks });
     } else if (message.role === 'tool') {
       addForUser({ type: 'tool_result', tool_use_id: message.tool_call_id, content: message.content });
     } else if (message.role === 'system') system.push(message.content);
@@ -105,7 +105,6 @@ export async function askClaude(
   if (answer.stop_reason === 'model_context_window_exceeded') throw new Error('This is too much code for Claude to read at once.');
 
   return {
-    content: answer.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
     toolCalls: answer.content.flatMap((block) =>
       block.type === 'tool_use'
         ? [{ id: block.id, type: 'function' as const, function: { name: block.name, arguments: JSON.stringify(block.input) } }]
