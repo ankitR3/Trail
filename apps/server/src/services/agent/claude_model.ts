@@ -1,10 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatMessage, ModelAnswer, ToolDefinition } from './agent_model';
 
-// Talks to Claude with ANTHROPIC_API_KEY from the root .env. Every answer is paid from that account's credit.
+// Talks to Claude with ANTHROPIC_API_KEY and CLAUDE_MODEL from the root .env. Every answer is paid from that account's credit.
 
-// The cheapest Claude model. CLAUDE_MODEL in .env picks another one.
-const DEFAULT_MODEL = 'claude-haiku-5-5';
 // Claude's thinking counts towards this too
 const MAX_ANSWER_TOKENS = 32_000;
 const ANSWER_TIMEOUT_MS = 5 * 60 * 1000;
@@ -13,9 +11,9 @@ const MAX_RETRIES = 4;
 
 let client: Anthropic | null = null;
 
-// The model's name, or null when there's no Claude key in .env
+// The model's name, or null when the Claude key or model is missing from .env
 export function claudeModelName(): string | null {
-  return process.env.ANTHROPIC_API_KEY ? process.env.CLAUDE_MODEL || DEFAULT_MODEL : null;
+  return (process.env.ANTHROPIC_API_KEY && process.env.CLAUDE_MODEL) || null;
 }
 
 function getClient(): Anthropic {
