@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { askClaude, claudeModelName } from './claude_model';
 
-// Talks to the model behind Fix with AI, Review with AI and review steps: Claude when ANTHROPIC_API_KEY is set,
+// Talks to the model behind Fix with AI, Review with AI and review steps: Claude when ANTHROPIC_API_KEY and CLAUDE_MODEL are set,
 // otherwise any OpenAI-compatible API (Modal, Ollama's /v1, …) from the FIX_AI_ lines.
 // Settings come from the root .env.
 
@@ -73,7 +73,7 @@ export async function askAgentModel(
 
   const tools = only ? [only] : allTools;
   const config = readConfig();
-  if (!config) throw new Error('The AI model isn’t set up: add ANTHROPIC_API_KEY to .env');
+  if (!config) throw new Error('The AI model isn’t set up: add ANTHROPIC_API_KEY and CLAUDE_MODEL to .env');
 
   for (let attempt = 1; ; attempt++) {
     let failure: string;
